@@ -1,0 +1,36 @@
+{
+  "action_id": "webex.diagnose_slack_webex_integration",
+  "product": "Webex",
+  "integration": "webex",
+  "flow_group": "Slack-Webex Integration",
+  "issue_types": [
+    "webex_slack_integration_issue"
+  ],
+  "description": "Diagnoses Slack-Webex integration failures by combining Slack context and Webex linkage signals.",
+  "required_inputs": [],
+  "optional_inputs": [
+    "target_email",
+    "slack_user_email",
+    "workspace_name",
+    "channel_name"
+  ],
+  "preconditions": [
+    "slack_or_identity_context_available"
+  ],
+  "execution_type": "hybrid",
+  "risk_level": "low",
+  "requires_approval": false,
+  "verification_rules": [
+    "Classify likely failure side: Slack, Webex, linkage, or scope limitation.",
+    "Provide admin escalation guidance when direct verification is limited."
+  ],
+  "success_criteria": "Likely integration-side failure is identified with actionable path.",
+  "failure_modes": [
+    "missing_slack_context",
+    "webex_scope_limited"
+  ],
+  "user_visible_label": "Diagnose Slack-Webex Integration Issue",
+  "integration_target": "slack_api+webex_api",
+  "future_automation_requirements": "Deep integration health checks require app-specific admin telemetry APIs.",
+  "notes_for_future_real_integration": "MVP provides honest diagnosis and escalation guidance."
+}

@@ -1,0 +1,22 @@
+{
+  "action_id": "sharepoint.route_requester_to_site_owner",
+  "product": "SharePoint",
+  "issue_types": ["access_request_routing"],
+  "description": "Routes the requester's access inquiry directly to the Site Owners.",
+  "required_inputs": [
+    "site_url",
+    "requester_email"
+  ],
+  "preconditions": [
+    "site_owners_known"
+  ],
+  "execution_type": "simulated",
+  "risk_level": "low",
+  "requires_approval": true,
+  "success_criteria": "Requester is successfully connected to the site owner.",
+  "failure_modes": [
+    "email_delivery_failure"
+  ],
+  "user_visible_label": "Route Requester to Site Owner",
+  "integration_target": "microsoft_graph_email"
+}

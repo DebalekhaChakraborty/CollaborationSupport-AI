@@ -1,0 +1,23 @@
+{
+  "action_id": "onedrive.close_locking_apps_guidance",
+  "product": "OneDrive",
+  "issue_types": ["processing_changes_stuck", "file_locked_in_use"],
+  "description": "Guides the user to close applications that may be locking files and preventing sync.",
+  "required_inputs": [
+    "target_user_id"
+  ],
+  "preconditions": [
+    "onedrive_installed_locally"
+  ],
+  "execution_type": "guided_manual",
+  "risk_level": "low",
+  "requires_approval": true,
+  "success_criteria": "User reports that after closing specific apps the file synced.",
+  "failure_modes": [
+    "user_unresponsive",
+    "sync_still_stuck"
+  ],
+  "user_visible_label": "Guide User to Close Locking Apps",
+  "integration_target": "manual_user_step",
+  "future_automation_requirements": "Requires an Intune or endpoint management hook to kill remote processes cleanly."
+}

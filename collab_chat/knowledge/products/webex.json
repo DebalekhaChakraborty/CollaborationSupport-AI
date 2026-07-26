@@ -1,0 +1,171 @@
+{
+  "product": "Webex",
+  "use_case_id": "webex_meetings_support_v1",
+  "supported_flow_groups": [
+    "Access & Entitlement",
+    "Calendar & Scheduling Integration",
+    "Recording & Webinar Support",
+    "Slack-Webex Integration",
+    "Guided Media Troubleshooting"
+  ],
+  "use_cases": [
+    "webex_host_access_issue",
+    "webex_outlook_calendar_integration_failure",
+    "webex_recording_query_or_failure",
+    "webex_slack_integration_issue",
+    "webex_provisioning_delay_or_identity_mismatch",
+    "webex_audio_video_guided_troubleshooting",
+    "webex_personal_room_issue",
+    "webex_webinar_entitlement_or_configuration"
+  ],
+  "issue_types": [
+    "webex_host_access_issue",
+    "webex_outlook_calendar_integration_failure",
+    "webex_recording_query_or_failure",
+    "webex_slack_integration_issue",
+    "webex_provisioning_delay_or_identity_mismatch",
+    "webex_audio_video_guided_troubleshooting",
+    "webex_personal_room_issue",
+    "webex_webinar_entitlement_or_configuration"
+  ],
+  "trigger_phrases": [
+    "cannot host webex meeting",
+    "host controls missing",
+    "webex meeting not showing in outlook",
+    "webex calendar sync failed",
+    "webex recording missing",
+    "cannot access webex recording",
+    "slack webex integration not posting",
+    "webex provisioning delay",
+    "webex access requested but still pending",
+    "webex personal room not working",
+    "webex webinar entitlement"
+  ],
+  "required_questions": [
+    "What is the affected user email address?",
+    "What exact issue or error do you observe?",
+    "Which Webex site/org/tenant is this for (if known)?"
+  ],
+  "optional_questions": [
+    "What is the meeting ID or link (if available)?",
+    "What is the organizer or mailbox email for calendar issues?",
+    "Which Slack workspace/channel is affected for integration issues?",
+    "Is this first-time provisioning or previously working access?",
+    "When did this issue start?",
+    "Do others in the same team see the same behavior?"
+  ],
+  "decision_tree": {
+    "host_access_flow": {
+      "condition": "User can join but cannot host or host controls are missing",
+      "steps": [
+        "Lookup Webex user by email.",
+        "Check host entitlement/license signal.",
+        "Validate identity alignment between user/organizer/mailbox contexts.",
+        "Diagnose likely host-access root cause.",
+        "Route admin escalation guidance if entitlement/admin change is needed."
+      ],
+      "action": "webex.diagnose_host_access_issue"
+    },
+    "outlook_integration_flow": {
+      "condition": "Webex scheduling or Outlook calendar integration issue",
+      "steps": [
+        "Check Outlook mailbox/calendar context from Graph side.",
+        "Lookup Webex user identity and compare with organizer context.",
+        "Diagnose likely integration mismatch, mailbox mismatch, or scope limitation.",
+        "Route remediation guidance or escalation."
+      ],
+      "action": "webex.diagnose_outlook_calendar_integration"
+    },
+    "recording_flow": {
+      "condition": "Recording missing/inaccessible/delayed",
+      "steps": [
+        "Lookup recording status by host and/or meeting context.",
+        "Determine likely state: available, delayed processing, not found, or ownership mismatch.",
+        "Diagnose recording issue and provide next-step path."
+      ],
+      "action": "webex.diagnose_recording_issue"
+    },
+    "slack_webex_flow": {
+      "condition": "Slack-Webex integration issue",
+      "steps": [
+        "Validate Slack context (workspace/channel/user) where available.",
+        "Run Webex-side integration diagnosis.",
+        "Determine likely side of failure: Slack-side, Webex-side, linkage mismatch, or admin scope limitation.",
+        "Route admin guidance if needed."
+      ],
+      "action": "webex.diagnose_slack_webex_integration"
+    },
+    "provisioning_flow": {
+      "condition": "Webex access requested but delayed or identity mismatch suspected",
+      "steps": [
+        "Lookup Webex identity by target email.",
+        "Validate identity alignment clues (email/UPN/organizer context).",
+        "Diagnose provisioning delay vs entitlement mismatch vs missing account.",
+        "Route admin escalation guidance with clear evidence."
+      ],
+      "action": "webex.diagnose_provisioning_delay"
+    },
+    "guided_media_flow": {
+      "condition": "Audio/video/client device troubleshooting request",
+      "steps": [
+        "Collect symptom category (audio/video/device/network).",
+        "Provide guided manual troubleshooting steps.",
+        "Collect escalation artifacts when local guidance does not resolve."
+      ],
+      "action": "webex.provide_audio_video_guidance"
+    }
+  },
+  "root_cause_patterns": [
+    "missing_webex_account",
+    "missing_host_entitlement",
+    "organizer_mailbox_mismatch",
+    "calendar_scope_or_mailbox_access_limitation",
+    "recording_processing_delay",
+    "recording_ownership_or_permission_issue",
+    "slack_webex_linkage_issue",
+    "provisioning_delay",
+    "identity_alignment_mismatch",
+    "personal_room_not_enabled"
+  ],
+  "action_candidates": [
+    "webex.lookup_user_by_email",
+    "webex.check_host_entitlement",
+    "webex.diagnose_host_access_issue",
+    "webex.check_outlook_calendar_context",
+    "webex.diagnose_outlook_calendar_integration",
+    "webex.lookup_recording_status",
+    "webex.diagnose_recording_issue",
+    "webex.diagnose_slack_webex_integration",
+    "webex.validate_identity_alignment",
+    "webex.diagnose_provisioning_delay",
+    "webex.provide_audio_video_guidance",
+    "webex.check_personal_room_details",
+    "webex.check_webinar_entitlement",
+    "webex.collect_escalation_artifacts",
+    "webex.route_admin_escalation_guidance"
+  ],
+  "escalation_conditions": [
+    "Host entitlement or license update requires admin control.",
+    "Outlook calendar/mailbox integration requires privileged Graph permissions or Exchange admin changes.",
+    "Recording ownership/policy issue requires Control Hub or compliance admin support.",
+    "Slack-Webex integration scope/app config requires admin validation.",
+    "Provisioning mismatch requires identity/IAM/IIQ admin action."
+  ],
+  "verification_expectations": {
+    "webex_host_access_issue": "Likely host-access blocker is diagnosed with clear remediation or escalation path.",
+    "webex_outlook_calendar_integration_failure": "Likely calendar/mailbox/integration mismatch is identified with next steps.",
+    "webex_recording_query_or_failure": "Recording state/ownership/delay diagnosis is clearly classified.",
+    "webex_slack_integration_issue": "Likely side of failure (Slack/Webex/linkage/admin scope) is identified.",
+    "webex_provisioning_delay_or_identity_mismatch": "Provisioning or identity mismatch diagnosis is provided with honest scope limitations.",
+    "webex_audio_video_guided_troubleshooting": "Guided local troubleshooting is provided with escalation artifact checklist.",
+    "webex_personal_room_issue": "Personal room availability/mismatch is diagnosed.",
+    "webex_webinar_entitlement_or_configuration": "Webinar entitlement signal or manual validation path is provided."
+  },
+  "integration_notes": {
+    "webex_api": "Used for Webex identity, entitlement hints, personal room, recordings, and integration-side diagnostics.",
+    "graph_api": "Used for Outlook/mailbox/calendar context diagnostics.",
+    "slack_api": "Used in Slack-Webex hybrid diagnosis where workspace/channel/user context is needed.",
+    "guided_manual": "Used for AV troubleshooting and admin escalation routing where direct API action is not available.",
+    "limitations": "Some enterprise provisioning and entitlement checks may require Control Hub/IIQ/admin systems that are not directly integrated."
+  }
+}

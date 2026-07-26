@@ -1,0 +1,110 @@
+{
+  "product": "OneDrive",
+  "use_case_id": "onedrive_flows_v1",
+  "supported_flow_groups": [
+    "Files Not Syncing",
+    "Processing Changes Stuck",
+    "Red X / Sync Error Icons"
+  ],
+  "issue_types": [
+    "files_not_syncing",
+    "processing_changes_stuck",
+    "sync_error_red_x",
+    "permission_denied_error",
+    "quota_exceeded_error",
+    "invalid_path_filename",
+    "file_locked_in_use",
+    "office_coauthoring_conflict",
+    "selective_sync_issue",
+    "local_client_reset_needed"
+  ],
+  "trigger_phrases": [
+    "onedrive not syncing",
+    "stuck on processing changes",
+    "red x on onedrive icon",
+    "permission denied onedrive",
+    "onedrive quota exceeded",
+    "invalid filename onedrive",
+    "file in use onedrive",
+    "office conflict onedrive"
+  ],
+  "required_questions": [
+    "Is the OneDrive client running and signed into your corporate account?"
+  ],
+  "optional_questions": [
+    "Are you seeing a specific error message or a Red X icon?",
+    "Is the issue with a single file or multiple folders?",
+    "Have you recently changed your Office or Windows password?"
+  ],
+  "decision_tree": {
+    "files_not_syncing_flow": {
+      "condition": "Issue is generic non-syncing or missing files",
+      "steps": [
+        "Verify network connectivity and local disk space",
+        "Collect local sync diagnostics on endpoint",
+        "Check cloud quota via Graph API",
+        "Verify selective sync mapping (Choose Folders)",
+        "Pause and resume sync",
+        "Run local endpoint restart/reset action",
+        "Unlink and relink the account if reset fails",
+        "Test with a small file upload"
+      ]
+    },
+    "processing_changes_stuck_flow": {
+      "condition": "Client is explicitly stuck on 'Processing Changes'",
+      "steps": [
+        "Identify problematic path/file via OneDrive activity",
+        "Close allowlisted apps that may be holding file locks",
+        "Clear Office upload cache",
+        "Run OneDrive.exe /reset and relaunch",
+        "Verify local sync health verdict",
+        "Run processing_changes_auto_fix for bounded multi-step remediation"
+      ]
+    },
+    "sync_errors_red_x_flow": {
+      "condition": "Explicit Red X or error codes are visible",
+      "steps": [
+        "Check drive item metadata via Graph API for path/filename issues",
+        "If Quota Exceeded: advise clearing space or requesting increase",
+        "If Permission Denied: check folder context and advise re-sharing",
+        "If Office Conflict: repair Office or save copy and re-upload"
+      ]
+    }
+  },
+  "root_cause_patterns": [
+    "Cloud quota reached limit",
+    "Invalid characters in filename",
+    "File locked by local process",
+    "Corrupted local sync database",
+    "Office cache conflict"
+  ],
+  "action_candidates": [
+    "onedrive.check_cloud_quota",
+    "onedrive.validate_path_and_filename",
+    "onedrive.upload_small_test_file",
+    "onedrive.collect_local_sync_diagnostics",
+    "onedrive.restart_sync",
+    "onedrive.clear_office_cache",
+    "onedrive.close_safe_locking_apps",
+    "onedrive.verify_local_sync_health",
+    "onedrive.processing_changes_auto_fix",
+    "onedrive.reset_client_guidance",
+    "onedrive.pause_resume_sync_guidance",
+    "onedrive.unlink_relink_guidance",
+    "onedrive.close_locking_apps_guidance",
+    "onedrive.clear_office_upload_cache_guidance",
+    "onedrive.reinstall_onedrive_guidance",
+    "onedrive.repair_office_guidance"
+  ],
+  "escalation_conditions": [
+    "repeated sync failure after reset and unlink/relink",
+    "local endpoint restrictions or group policy blocking sync",
+    "quota issue requiring admin override"
+  ],
+  "verification_expectations": {
+    "files_not_syncing": "Client reports 'Up to date' and test file syncs successfully.",
+    "processing_changes": "Processing clears and files upload normally.",
+    "sync_errors": "Red X icon disappears and specific error resolves."
+  },
+  "local_vs_cloud_execution_notes": "Cloud checks (quota, metadata, test uploads) use Graph API. Local client remediation can run via governed WinRM endpoint actions for diagnostics/restart/cache/app-close/health verification; high-risk account/device reconfiguration remains guided/manual."
+}

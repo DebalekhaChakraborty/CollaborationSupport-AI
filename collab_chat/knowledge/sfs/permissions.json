@@ -1,0 +1,118 @@
+[
+  {
+    "path": "\\\\fs01\\Finance",
+    "share_access": {
+      "read_groups": [
+        "Finance_Read",
+        "Finance_Modify"
+      ],
+      "modify_groups": [
+        "Finance_Modify"
+      ]
+    },
+    "ntfs_access": {
+      "read_groups": [
+        "Finance_Read",
+        "Finance_Modify"
+      ],
+      "modify_groups": [
+        "Finance_Modify"
+      ]
+    }
+  },
+  {
+    "path": "\\\\fs01\\Finance\\Budget",
+    "share_access": {
+      "read_groups": [
+        "Finance_Read",
+        "Finance_Modify"
+      ],
+      "modify_groups": [
+        "Finance_Modify"
+      ]
+    },
+    "ntfs_access": {
+      "read_groups": [
+        "Finance_Read",
+        "Finance_Modify"
+      ],
+      "modify_groups": [
+        "Finance_Modify"
+      ]
+    }
+  },
+  {
+    "path": "\\\\fs01\\Finance\\Quarterly",
+    "share_access": {
+      "read_groups": [
+        "Finance_Read",
+        "Finance_Modify"
+      ],
+      "modify_groups": [
+        "Finance_Modify"
+      ]
+    },
+    "ntfs_access": {
+      "read_groups": [
+        "Finance_Read",
+        "Finance_Modify"
+      ],
+      "modify_groups": [
+        "Finance_Modify"
+      ]
+    }
+  },
+  {
+    "path": "\\\\fs01\\HR\\Policies",
+    "share_access": {
+      "read_groups": [
+        "GG_HR_Access"
+      ],
+      "modify_groups": []
+    },
+    "ntfs_access": {
+      "read_groups": [
+        "GG_HR_Access"
+      ],
+      "modify_groups": []
+    }
+  },
+  {
+    "path": "\\\\fs01\\Projects",
+    "share_access": {
+      "read_groups": [
+        "GG_Projects_Modify"
+      ],
+      "modify_groups": [
+        "GG_Projects_Modify"
+      ]
+    },
+    "ntfs_access": {
+      "read_groups": [
+        "GG_Projects_Modify"
+      ],
+      "modify_groups": [
+        "GG_Projects_Modify"
+      ]
+    }
+  },
+  {
+    "path": "\\\\fs01\\Projects\\Alpha",
+    "share_access": {
+      "read_groups": [
+        "GG_Projects_Modify"
+      ],
+      "modify_groups": [
+        "GG_Projects_Modify"
+      ]
+    },
+    "ntfs_access": {
+      "read_groups": [
+        "GG_Projects_Modify"
+      ],
+      "modify_groups": [
+        "GG_Projects_Alpha_Modify"
+      ]
+    }
+  }
+]

@@ -1,0 +1,36 @@
+{
+  "action_id": "webex.diagnose_recording_issue",
+  "product": "Webex",
+  "integration": "webex",
+  "flow_group": "Recording & Webinar Support",
+  "issue_types": [
+    "webex_recording_query_or_failure"
+  ],
+  "description": "Diagnoses likely recording issue cause (missing, delayed processing, permission, ownership mismatch).",
+  "required_inputs": [],
+  "optional_inputs": [
+    "host_email",
+    "meeting_id",
+    "recording_id",
+    "target_email"
+  ],
+  "preconditions": [
+    "recording_context_available"
+  ],
+  "execution_type": "hybrid",
+  "risk_level": "low",
+  "requires_approval": false,
+  "verification_rules": [
+    "Return diagnosis code and confidence.",
+    "Route to escalation guidance for admin-only policy/ownership actions."
+  ],
+  "success_criteria": "Recording issue is classified and user gets next-step guidance.",
+  "failure_modes": [
+    "insufficient_recording_context",
+    "webex_api_unavailable"
+  ],
+  "user_visible_label": "Diagnose Webex Recording Issue",
+  "integration_target": "webex_api+recording_guidance",
+  "future_automation_requirements": "Ownership or retention policy corrections need admin APIs and compliance controls.",
+  "notes_for_future_real_integration": "MVP is diagnostic-first and does not perform policy mutations."
+}

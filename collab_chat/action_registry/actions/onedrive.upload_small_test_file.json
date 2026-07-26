@@ -1,0 +1,26 @@
+{
+  "action_id": "onedrive.upload_small_test_file",
+  "product": "OneDrive",
+  "issue_types": ["files_not_syncing", "sync_error_red_x"],
+  "description": "Uploads a small test file to OneDrive to verify cloud sync behavior.",
+  "required_inputs": [
+    "target_user_id"
+  ],
+  "optional_inputs": [
+    "upload_folder_path"
+  ],
+  "preconditions": [
+    "user_authenticated"
+  ],
+  "execution_type": "graph_api",
+  "risk_level": "low",
+  "requires_approval": true,
+  "success_criteria": "The test file successfully uploads and receives an item_id.",
+  "failure_modes": [
+    "upload_failed",
+    "permission_denied"
+  ],
+  "user_visible_label": "Upload Test Sync File",
+  "integration_target": "microsoft_graph",
+  "future_automation_requirements": "Requires Microsoft Graph authentication with Files.ReadWrite capabilities."
+}

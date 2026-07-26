@@ -1,0 +1,23 @@
+{
+  "action_id": "onedrive.repair_office_guidance",
+  "product": "OneDrive",
+  "issue_types": ["office_coauthoring_conflict", "sync_error_red_x"],
+  "description": "Guides the user to run an Office repair operation from their local system settings.",
+  "required_inputs": [
+    "target_user_id"
+  ],
+  "preconditions": [
+    "office_installed_locally"
+  ],
+  "execution_type": "guided_manual",
+  "risk_level": "medium",
+  "requires_approval": true,
+  "success_criteria": "User reports that after repairing office, sync conflicts are cleared.",
+  "failure_modes": [
+    "user_unresponsive",
+    "repair_fails"
+  ],
+  "user_visible_label": "Guide User to Repair Office",
+  "integration_target": "manual_user_step",
+  "future_automation_requirements": "Requires an Intune package deployment or script run to trigger `QuickRepair`."
+}

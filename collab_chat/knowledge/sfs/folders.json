@@ -1,0 +1,51 @@
+[
+  {
+    "path": "\\\\fs01\\Finance",
+    "owner": "finance.owner@corp.local",
+    "custodian": "Finance Operations",
+    "access_group": "Finance_Read",
+    "description": "Finance root share"
+  },
+  {
+    "path": "\\\\fs01\\Finance\\Budget",
+    "owner": "budget.owner@corp.local",
+    "custodian": "Finance Planning",
+    "access_group": "Finance_Read",
+    "description": "Budget and planning files"
+  },
+  {
+    "path": "\\\\fs01\\Finance\\Quarterly",
+    "owner": "quarterly.owner@corp.local",
+    "custodian": "Finance Reporting",
+    "access_group": "Finance_Read",
+    "description": "Quarterly reporting folder"
+  },
+  {
+    "path": "\\\\fs01\\HR",
+    "owner": "hr.owner@corp.local",
+    "custodian": "HR Operations",
+    "access_group": "GG_HR_Access",
+    "description": "HR root share"
+  },
+  {
+    "path": "\\\\fs01\\HR\\Policies",
+    "owner": "hr.policy.owner@corp.local",
+    "custodian": "HR Policy Team",
+    "access_group": "GG_HR_Access",
+    "description": "HR policy documentation"
+  },
+  {
+    "path": "\\\\fs01\\Projects",
+    "owner": "projects.owner@corp.local",
+    "custodian": "PMO Team",
+    "access_group": "GG_Projects_Modify",
+    "description": "Project portfolio root"
+  },
+  {
+    "path": "\\\\fs01\\Projects\\Alpha",
+    "owner": "alpha.owner@corp.local",
+    "custodian": "Project Alpha Team",
+    "access_group": "GG_Projects_Modify",
+    "description": "Project Alpha workspace"
+  }
+]

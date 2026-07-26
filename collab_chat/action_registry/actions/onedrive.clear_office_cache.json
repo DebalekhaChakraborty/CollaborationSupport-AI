@@ -1,0 +1,33 @@
+{
+  "action_id": "onedrive.clear_office_cache",
+  "product": "OneDrive",
+  "flow_group": "Processing Changes Stuck",
+  "issue_types": ["files_not_syncing", "processing_changes_stuck", "processing_changes", "local_client_issue", "office_coauthoring_conflict"],
+  "description": "Clears Office upload cache contents on the endpoint to remove sync/cache conflicts.",
+  "required_inputs": [
+    "target_host"
+  ],
+  "optional_inputs": [
+    "target_user_id"
+  ],
+  "preconditions": [
+    "target_host_reachable",
+    "endpoint_winrm_configured",
+    "endpoint_write_actions_enabled"
+  ],
+  "execution_type": "winrm_ps",
+  "risk_level": "medium",
+  "requires_approval": true,
+  "verification_rules": [
+    "confirm_cache_item_count_reduction"
+  ],
+  "success_criteria": "Office upload cache is cleaned or confirmed absent without destructive side effects.",
+  "failure_modes": [
+    "endpoint_unreachable",
+    "cache_cleanup_failed",
+    "winrm_execution_failed"
+  ],
+  "user_visible_label": "Clear Office Upload Cache",
+  "integration_target": "windows_endpoint_adapter",
+  "future_automation_requirements": "Requires endpoint write approval and WinRM execution rights for user profile cache paths."
+}

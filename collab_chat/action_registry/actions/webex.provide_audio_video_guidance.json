@@ -1,0 +1,35 @@
+{
+  "action_id": "webex.provide_audio_video_guidance",
+  "product": "Webex",
+  "integration": "webex",
+  "flow_group": "Guided Media Troubleshooting",
+  "issue_types": [
+    "webex_audio_video_guided_troubleshooting"
+  ],
+  "description": "Provides guided manual troubleshooting for Webex audio/video/device/network issues.",
+  "required_inputs": [
+    "target_email"
+  ],
+  "optional_inputs": [
+    "issue_subtype",
+    "meeting_id"
+  ],
+  "preconditions": [
+    "target_email_provided"
+  ],
+  "execution_type": "guided_manual",
+  "risk_level": "low",
+  "requires_approval": false,
+  "verification_rules": [
+    "Mark as routed guidance, not automatically resolved.",
+    "Return escalation artifacts to collect if guidance fails."
+  ],
+  "success_criteria": "User receives actionable guided media troubleshooting steps.",
+  "failure_modes": [
+    "insufficient_symptom_context"
+  ],
+  "user_visible_label": "Provide Webex Audio/Video Guidance",
+  "integration_target": "guided_manual_media_troubleshooting",
+  "future_automation_requirements": "Endpoint telemetry integrations are needed for deep automated AV diagnostics.",
+  "notes_for_future_real_integration": "MVP intentionally uses guided troubleshooting and artifact collection."
+}

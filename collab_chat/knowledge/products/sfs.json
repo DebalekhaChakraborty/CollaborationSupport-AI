@@ -1,0 +1,139 @@
+{
+  "product": "SFS",
+  "use_case_id": "sfs_nas_enterprise_demo_v1",
+  "supported_flow_groups": [
+    "Access / Security issue",
+    "Enquiry / Help",
+    "Mapping Issues"
+  ],
+  "use_cases": [
+    "sfs_access_security_path_denied",
+    "sfs_entitlement_group_mismatch",
+    "sfs_ntfs_acl_mismatch",
+    "sfs_share_owner_or_entitlement_enquiry",
+    "sfs_access_request_guidance",
+    "sfs_mapping_not_working",
+    "sfs_drive_disappears_after_restart",
+    "sfs_dns_or_connectivity_path_resolution_issue"
+  ],
+  "issue_types": [
+    "sfs_access_security_issue",
+    "sfs_access_denied",
+    "sfs_entitlement_mismatch",
+    "sfs_ntfs_mismatch",
+    "sfs_enquiry_help",
+    "sfs_owner_lookup",
+    "sfs_entitlement_lookup",
+    "sfs_mapping_issue",
+    "sfs_map_drive_failure",
+    "sfs_path_resolution_issue",
+    "sfs_dns_issue",
+    "sfs_connectivity_issue"
+  ],
+  "trigger_phrases": [
+    "i cannot access \\\\dev-windows-instance\\finance\\budget",
+    "cannot access \\\\dev-windows-instance\\finance\\budget",
+    "cannot access \\\\server\\share",
+    "access denied on shared drive",
+    "i can open parent folder but not subfolder",
+    "what ad group gives access to this folder",
+    "who owns this share",
+    "cannot map z drive",
+    "mapped drive disappears after restart",
+    "works on office network but not remote",
+    "share path not resolving",
+    "nas shared folder issue"
+  ],
+  "required_questions": [
+    "What is the exact UNC path you are trying to access?",
+    "Which user is affected (user ID or email)?",
+    "Is this primarily an access/security issue, enquiry/help request, or mapping issue?"
+  ],
+  "optional_questions": [
+    "What exact error message do you see (for example Access Denied)?",
+    "Are other users able to access this same path?",
+    "Which access level is needed (read/modify)?",
+    "Do you know the expected entitlement group?",
+    "What drive letter is being mapped (if any)?",
+    "Does the issue happen only on VPN/remote network?"
+  ],
+  "decision_tree": {
+    "access_security_flow": {
+      "condition": "User reports access denied or entitlement/security concern",
+      "steps": [
+        "Validate UNC path format and parse server/share/path.",
+        "Check whether target path exists.",
+        "Check share-level permissions for the user.",
+        "Check NTFS permissions for the user.",
+        "Check user group membership against required entitlement groups.",
+        "Diagnose likely root cause and route remediation guidance."
+      ],
+      "action": "sfs.check_access"
+    },
+    "enquiry_help_flow": {
+      "condition": "User asks ownership, path, entitlement, request-flow, or standard shared-drive guidance questions",
+      "steps": [
+        "Resolve folder metadata and ownership details.",
+        "Return entitlement group details where available.",
+        "Provide FAQ and request-flow guidance."
+      ],
+      "action": "sfs.answer_faq"
+    },
+    "mapping_flow": {
+      "condition": "User reports mapped drive failure, disappearing drive, or path resolution issues",
+      "steps": [
+        "Validate UNC path.",
+        "Test DNS resolution of file server.",
+        "Test server connectivity.",
+        "Check mapping state for user and drive letter/path.",
+        "Provide net use mapping guidance with FQDN/IP fallback.",
+        "Collect escalation artifacts if unresolved."
+      ],
+      "action": "sfs.check_mapping_issue"
+    }
+  },
+  "root_cause_patterns": [
+    "invalid_unc_path",
+    "path_not_found",
+    "missing_entitlement",
+    "group_membership_missing",
+    "ntfs_mismatch",
+    "share_permission_issue",
+    "dns_resolution_flaky",
+    "connectivity_issue",
+    "mapping_record_not_found"
+  ],
+  "action_candidates": [
+    "sfs.validate_unc_path",
+    "sfs.check_access",
+    "sfs.check_share_permissions",
+    "sfs.check_ntfs_permissions",
+    "sfs.check_group_membership",
+    "sfs.get_entitlement_details",
+    "sfs.answer_faq",
+    "sfs.test_dns",
+    "sfs.test_connectivity",
+    "sfs.check_mapping_issue",
+    "sfs.suggest_net_use",
+    "sfs.collect_escalation_artifacts",
+    "sfs.validate_drive_mapping"
+  ],
+  "escalation_conditions": [
+    "Share ACL or NTFS ACL requires admin change.",
+    "Entitlement requires IAM/AD group assignment.",
+    "Server unreachable for multiple users.",
+    "DNS and connectivity checks conflict or remain inconclusive.",
+    "WinRM diagnostics are blocked by host policy or permissions."
+  ],
+  "verification_expectations": {
+    "sfs_access_security_issue": "Diagnosis should identify whether entitlement, share ACL, NTFS ACL, or path validity is blocking access.",
+    "sfs_enquiry_help": "Response should provide owner/entitlement/request guidance without overclaiming automation.",
+    "sfs_mapping_issue": "Diagnosis should classify mapping failure and provide explicit command/fallback/escalation steps."
+  },
+  "integration_notes": {
+    "sfs_adapter": "Primary execution path for mock and WinRM diagnostics.",
+    "mock_mode": "Deterministic local data-driven diagnostics for stable demos.",
+    "winrm_mode": "Real remote checks via PowerShell commands against Windows hosts.",
+    "read_only_default": "Write/mutation operations stay disabled unless explicitly enabled."
+  }
+}

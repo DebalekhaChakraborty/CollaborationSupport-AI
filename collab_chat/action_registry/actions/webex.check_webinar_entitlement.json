@@ -1,0 +1,32 @@
+{
+  "action_id": "webex.check_webinar_entitlement",
+  "product": "Webex",
+  "integration": "webex",
+  "flow_group": "Recording & Webinar Support",
+  "issue_types": [
+    "webex_webinar_entitlement_or_configuration"
+  ],
+  "description": "Checks webinar entitlement signal for Webex user and reports scope limitations honestly when direct verification is unavailable.",
+  "required_inputs": [
+    "target_email"
+  ],
+  "optional_inputs": [],
+  "preconditions": [
+    "target_email_provided"
+  ],
+  "execution_type": "webex_api",
+  "risk_level": "low",
+  "requires_approval": false,
+  "verification_rules": [
+    "Return entitlement present/missing/unknown classification with confidence note."
+  ],
+  "success_criteria": "Webinar entitlement diagnostic result is provided with clear next step.",
+  "failure_modes": [
+    "missing_webex_account",
+    "scope_limited_verification"
+  ],
+  "user_visible_label": "Check Webinar Entitlement",
+  "integration_target": "webex_api",
+  "future_automation_requirements": "Automated webinar entitlement changes require admin licensing APIs and approval workflow.",
+  "notes_for_future_real_integration": "MVP can return manual validation required when scope does not expose license details."
+}

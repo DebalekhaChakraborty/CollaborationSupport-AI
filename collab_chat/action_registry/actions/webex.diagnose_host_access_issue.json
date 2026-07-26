@@ -1,0 +1,37 @@
+{
+  "action_id": "webex.diagnose_host_access_issue",
+  "product": "Webex",
+  "integration": "webex",
+  "flow_group": "Access & Entitlement",
+  "issue_types": [
+    "webex_host_access_issue"
+  ],
+  "description": "Diagnoses likely root cause for host-access failure using Webex identity and entitlement signals.",
+  "required_inputs": [
+    "target_email"
+  ],
+  "optional_inputs": [
+    "organizer_email",
+    "meeting_id",
+    "target_upn"
+  ],
+  "preconditions": [
+    "target_email_provided"
+  ],
+  "execution_type": "hybrid",
+  "risk_level": "low",
+  "requires_approval": false,
+  "verification_rules": [
+    "Return diagnosis code: missing account, missing host entitlement, organizer mismatch, provisioning delay, or admin-only action.",
+    "Provide clear remediation route."
+  ],
+  "success_criteria": "Host-access blocker is clearly classified with next action path.",
+  "failure_modes": [
+    "insufficient_identity_context",
+    "webex_api_unavailable"
+  ],
+  "user_visible_label": "Diagnose Webex Host Access Issue",
+  "integration_target": "webex_api+identity_diagnostics",
+  "future_automation_requirements": "Automatic entitlement correction needs admin APIs and change control workflow.",
+  "notes_for_future_real_integration": "MVP focuses on diagnosis and truthful escalation guidance."
+}

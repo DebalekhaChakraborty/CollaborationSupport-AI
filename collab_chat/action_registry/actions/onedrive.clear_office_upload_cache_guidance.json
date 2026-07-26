@@ -1,0 +1,23 @@
+{
+  "action_id": "onedrive.clear_office_upload_cache_guidance",
+  "product": "OneDrive",
+  "issue_types": ["processing_changes_stuck", "office_coauthoring_conflict"],
+  "description": "Guides the user to clear their local Office Document Cache that might be blocking OneDrive.",
+  "required_inputs": [
+    "target_user_id"
+  ],
+  "preconditions": [
+    "onedrive_installed_locally"
+  ],
+  "execution_type": "guided_manual",
+  "risk_level": "medium",
+  "requires_approval": true,
+  "success_criteria": "User reports clearing the cache resolves the sync conflicts.",
+  "failure_modes": [
+    "user_unresponsive",
+    "sync_still_stuck"
+  ],
+  "user_visible_label": "Guide User to Clear Office Cache",
+  "integration_target": "manual_user_step",
+  "future_automation_requirements": "Requires local endpoint scripting to clear `%localappdata%\\Microsoft\\Office\\16.0\\OfficeFileCache`."
+}

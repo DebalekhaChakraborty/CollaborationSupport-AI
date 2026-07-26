@@ -1,0 +1,46 @@
+{
+  "action_id": "webex.collect_escalation_artifacts",
+  "product": "Webex",
+  "integration": "webex",
+  "flow_group": "Guided Media Troubleshooting",
+  "issue_types": [
+    "webex_host_access_issue",
+    "webex_outlook_calendar_integration_failure",
+    "webex_recording_query_or_failure",
+    "webex_slack_integration_issue",
+    "webex_provisioning_delay_or_identity_mismatch",
+    "webex_audio_video_guided_troubleshooting",
+    "webex_personal_room_issue",
+    "webex_webinar_entitlement_or_configuration"
+  ],
+  "description": "Collects a structured artifact checklist to accelerate Webex admin or support escalation.",
+  "required_inputs": [
+    "target_email"
+  ],
+  "optional_inputs": [
+    "meeting_id",
+    "organizer_email",
+    "workspace_name",
+    "channel_name",
+    "host_email",
+    "issue_subtype"
+  ],
+  "preconditions": [
+    "target_email_provided"
+  ],
+  "execution_type": "guided_manual",
+  "risk_level": "low",
+  "requires_approval": false,
+  "verification_rules": [
+    "Mark as escalation-ready artifact collection, not resolution.",
+    "Ensure checklist includes identity, meeting, integration, and timeline details."
+  ],
+  "success_criteria": "Escalation package checklist is generated and ready to share with admins/support.",
+  "failure_modes": [
+    "insufficient_issue_context"
+  ],
+  "user_visible_label": "Collect Webex Escalation Artifacts",
+  "integration_target": "webex_escalation_guidance",
+  "future_automation_requirements": "Ticket-system integration can automate artifact attachment and routing.",
+  "notes_for_future_real_integration": "MVP keeps artifact collection explicit and user-visible."
+}

@@ -1,0 +1,40 @@
+{
+  "action_id": "webex.validate_identity_alignment",
+  "product": "Webex",
+  "integration": "webex",
+  "flow_group": "Access & Entitlement",
+  "issue_types": [
+    "webex_host_access_issue",
+    "webex_outlook_calendar_integration_failure",
+    "webex_provisioning_delay_or_identity_mismatch",
+    "webex_slack_integration_issue"
+  ],
+  "description": "Validates identity alignment across target email, organizer email, UPN context, and Webex profile email.",
+  "required_inputs": [
+    "target_email"
+  ],
+  "optional_inputs": [
+    "organizer_email",
+    "target_upn",
+    "slack_user_email"
+  ],
+  "preconditions": [
+    "target_email_provided"
+  ],
+  "execution_type": "hybrid",
+  "risk_level": "low",
+  "requires_approval": false,
+  "verification_rules": [
+    "Return aligned/mismatch result and mismatch fields.",
+    "Recommend provisioning or admin route when mismatch blocks function."
+  ],
+  "success_criteria": "Identity alignment diagnostic is explicit and actionable.",
+  "failure_modes": [
+    "insufficient_identity_context",
+    "webex_lookup_failed"
+  ],
+  "user_visible_label": "Validate Identity Alignment",
+  "integration_target": "webex_api+identity_diagnostics",
+  "future_automation_requirements": "Automated identity correction requires IAM/HRIS/IIQ integration with approvals.",
+  "notes_for_future_real_integration": "MVP only diagnoses mismatches and routes correction guidance."
+}

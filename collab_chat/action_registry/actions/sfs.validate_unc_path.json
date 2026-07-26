@@ -1,0 +1,33 @@
+{
+  "action_id": "sfs.validate_unc_path",
+  "product": "SFS",
+  "integration": "sfs",
+  "flow_group": "Access / Security issue",
+  "issue_types": [
+    "sfs_access_security_issue",
+    "sfs_path_validation",
+    "sfs_mapping_issue"
+  ],
+  "description": "Validates UNC path format and returns parsed server/share/path components.",
+  "required_inputs": [
+    "unc_path"
+  ],
+  "optional_inputs": [],
+  "preconditions": [
+    "unc_path_provided"
+  ],
+  "execution_type": "sfs_adapter",
+  "risk_level": "low",
+  "requires_approval": false,
+  "verification_rules": [
+    "Confirm UNC format validity and parsed path fields."
+  ],
+  "success_criteria": "UNC path is validated and parsed for downstream diagnostics.",
+  "failure_modes": [
+    "invalid_unc_path"
+  ],
+  "user_visible_label": "Validate UNC Path",
+  "integration_target": "sfs_adapter",
+  "future_automation_requirements": "No additional enterprise capability required for this diagnostic.",
+  "notes_for_future_real_integration": "This is always read-only and safe."
+}

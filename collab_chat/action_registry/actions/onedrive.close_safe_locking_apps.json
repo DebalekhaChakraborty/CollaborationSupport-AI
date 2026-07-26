@@ -1,0 +1,34 @@
+{
+  "action_id": "onedrive.close_safe_locking_apps",
+  "product": "OneDrive",
+  "flow_group": "Processing Changes Stuck",
+  "issue_types": ["files_not_syncing", "processing_changes_stuck", "locked_file", "file_locked_in_use", "local_client_issue"],
+  "description": "Closes only allowlisted user applications that may lock files (for example Word/Excel/PowerPoint/Acrobat).",
+  "required_inputs": [
+    "target_host"
+  ],
+  "optional_inputs": [
+    "allowed_processes",
+    "target_user_id"
+  ],
+  "preconditions": [
+    "target_host_reachable",
+    "endpoint_winrm_configured",
+    "endpoint_write_actions_enabled"
+  ],
+  "execution_type": "winrm_ps",
+  "risk_level": "medium",
+  "requires_approval": true,
+  "verification_rules": [
+    "confirm_only_allowlisted_processes_affected"
+  ],
+  "success_criteria": "Only allowlisted locking apps are closed when running.",
+  "failure_modes": [
+    "endpoint_unreachable",
+    "process_termination_failed",
+    "winrm_execution_failed"
+  ],
+  "user_visible_label": "Close Safe Locking Apps",
+  "integration_target": "windows_endpoint_adapter",
+  "future_automation_requirements": "Requires endpoint write approval and governed process allowlist management."
+}

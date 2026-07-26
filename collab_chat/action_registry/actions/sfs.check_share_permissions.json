@@ -1,0 +1,39 @@
+{
+  "action_id": "sfs.check_share_permissions",
+  "product": "SFS",
+  "integration": "sfs",
+  "flow_group": "Access / Security issue",
+  "issue_types": [
+    "sfs_access_security_issue",
+    "sfs_access_denied",
+    "sfs_share_permission_issue"
+  ],
+  "description": "Checks share-level permission alignment for the user on a target UNC path.",
+  "required_inputs": [
+    "target_user",
+    "unc_path"
+  ],
+  "optional_inputs": [
+    "expected_access"
+  ],
+  "preconditions": [
+    "target_user_identified",
+    "unc_path_provided"
+  ],
+  "execution_type": "sfs_adapter",
+  "risk_level": "low",
+  "requires_approval": false,
+  "verification_rules": [
+    "Return share ACL allow/mismatch verdict and entitlement hints.",
+    "Differentiate share ACL block from NTFS ACL block."
+  ],
+  "success_criteria": "Share-level access status is diagnosed with required group guidance.",
+  "failure_modes": [
+    "share_not_found",
+    "share_acl_query_failed"
+  ],
+  "user_visible_label": "Check Share Permissions",
+  "integration_target": "sfs_adapter",
+  "future_automation_requirements": "Automated share ACL changes require delegated file-service admin APIs and approvals.",
+  "notes_for_future_real_integration": "V1 only validates ACL state and entitlement alignment."
+}

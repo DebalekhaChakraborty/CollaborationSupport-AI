@@ -1,0 +1,23 @@
+{
+  "action_id": "sharepoint.delete_site_support",
+  "product": "SharePoint",
+  "issue_types": ["site_deletion_support"],
+  "description": "Escalates or performs site deletion when owners are unable.",
+  "required_inputs": [
+    "site_url",
+    "justification"
+  ],
+  "preconditions": [
+    "admin_approval_granted"
+  ],
+  "execution_type": "simulated",
+  "risk_level": "high",
+  "requires_approval": true,
+  "success_criteria": "Site successfully marked for deletion.",
+  "failure_modes": [
+    "retention_policy_block",
+    "insufficient_permissions"
+  ],
+  "user_visible_label": "Delete Site Support",
+  "integration_target": "sharepoint_admin"
+}

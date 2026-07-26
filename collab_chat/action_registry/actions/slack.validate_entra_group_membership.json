@@ -1,0 +1,23 @@
+{
+  "action_id": "slack.validate_entra_group_membership",
+  "product": "Slack",
+  "flow_group": "User Access & Provisioning",
+  "issue_types": ["slack_provisioning_access", "slack_user_deactivated_or_missing"],
+  "description": "Validates whether the user is a member of the expected Entra access group for Slack provisioning.",
+  "required_inputs": ["target_email", "expected_entra_group_name"],
+  "optional_inputs": ["target_upn", "workspace_name"],
+  "preconditions": ["entra_graph_access_available"],
+  "execution_type": "entra_graph",
+  "risk_level": "low",
+  "requires_approval": false,
+  "verification_rules": [
+    "Report diagnosed status when membership is missing.",
+    "Do not mark fully resolved from validation alone."
+  ],
+  "success_criteria": "User group membership is validated and any group gap is clearly diagnosed.",
+  "failure_modes": ["entra_lookup_failed", "group_lookup_failed"],
+  "user_visible_label": "Validate Entra Group Membership",
+  "integration_target": "entra_id",
+  "future_automation_requirements": "Needs reliable Entra Graph scopes for user and group membership reads.",
+  "notes_for_future_real_integration": "Can be extended to trigger approved group assignment workflows if governance allows."
+}

@@ -1,0 +1,36 @@
+{
+  "action_id": "webex.check_outlook_calendar_context",
+  "product": "Webex",
+  "integration": "webex",
+  "flow_group": "Calendar & Scheduling Integration",
+  "issue_types": [
+    "webex_outlook_calendar_integration_failure"
+  ],
+  "description": "Checks Outlook/mailbox context using Graph diagnostics for Webex scheduling issues.",
+  "required_inputs": [
+    "target_email"
+  ],
+  "optional_inputs": [
+    "organizer_email",
+    "meeting_id"
+  ],
+  "preconditions": [
+    "target_email_provided"
+  ],
+  "execution_type": "graph_api",
+  "risk_level": "low",
+  "requires_approval": false,
+  "verification_rules": [
+    "Return mailbox context diagnostics and identity mismatch hints.",
+    "Do not perform mailbox permission mutations."
+  ],
+  "success_criteria": "Calendar context diagnosis is available with clear next checks.",
+  "failure_modes": [
+    "graph_scope_unavailable",
+    "mailbox_context_unknown"
+  ],
+  "user_visible_label": "Check Outlook Calendar Context",
+  "integration_target": "microsoft_graph",
+  "future_automation_requirements": "Any write remediations need explicit delegated/admin-approved Graph permissions.",
+  "notes_for_future_real_integration": "MVP remains read-only and diagnostic."
+}

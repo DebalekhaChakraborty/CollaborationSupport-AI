@@ -1,0 +1,23 @@
+{
+  "action_id": "slack.check_entra_user_enabled",
+  "product": "Slack",
+  "flow_group": "User Access & Provisioning",
+  "issue_types": ["slack_provisioning_access", "slack_user_deactivated_or_missing"],
+  "description": "Checks whether the Entra user exists and is enabled for enterprise access.",
+  "required_inputs": ["target_email"],
+  "optional_inputs": ["target_upn"],
+  "preconditions": ["entra_graph_access_available"],
+  "execution_type": "entra_graph",
+  "risk_level": "low",
+  "requires_approval": false,
+  "verification_rules": [
+    "Return diagnosed if user is disabled or missing.",
+    "Do not mark issue fully resolved from identity check alone."
+  ],
+  "success_criteria": "Entra account existence and enabled state are validated.",
+  "failure_modes": ["entra_lookup_failed"],
+  "user_visible_label": "Check Entra User Enabled State",
+  "integration_target": "entra_id",
+  "future_automation_requirements": "Can be expanded to link to enterprise account remediation workflows.",
+  "notes_for_future_real_integration": "Future path could include conditional account re-enable orchestration with approvals."
+}

@@ -1,0 +1,23 @@
+{
+  "action_id": "slack.check_channel_name_availability",
+  "product": "Slack",
+  "flow_group": "Channel Management",
+  "issue_types": ["slack_channel_create_public", "slack_channel_create_private", "slack_channel_name_conflict"],
+  "description": "Checks whether the requested Slack channel name is available.",
+  "required_inputs": ["channel_name"],
+  "optional_inputs": ["workspace_name"],
+  "preconditions": ["slack_api_access_available"],
+  "execution_type": "slack_api",
+  "risk_level": "low",
+  "requires_approval": false,
+  "verification_rules": [
+    "Mark diagnosed if conflict exists.",
+    "Do not claim creation in this action."
+  ],
+  "success_criteria": "Channel availability is confirmed with conflict/no-conflict outcome.",
+  "failure_modes": ["slack_channel_list_failed", "insufficient_slack_scope"],
+  "user_visible_label": "Check Channel Name Availability",
+  "integration_target": "slack_api",
+  "future_automation_requirements": "Requires conversations:read scope.",
+  "notes_for_future_real_integration": "Can include naming-policy validation in future."
+}

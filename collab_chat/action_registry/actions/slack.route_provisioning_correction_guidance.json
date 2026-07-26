@@ -1,0 +1,23 @@
+{
+  "action_id": "slack.route_provisioning_correction_guidance",
+  "product": "Slack",
+  "flow_group": "User Access & Provisioning",
+  "issue_types": ["slack_provisioning_access", "slack_identity_mismatch_email_or_upn", "slack_user_deactivated_or_missing"],
+  "description": "Routes to guided/manual provisioning correction when direct enterprise provisioning automation is unavailable.",
+  "required_inputs": ["target_email"],
+  "optional_inputs": ["diagnosis_code", "expected_entra_group_name", "workspace_name"],
+  "preconditions": ["provisioning_diagnosis_available"],
+  "execution_type": "guided_manual",
+  "risk_level": "low",
+  "requires_approval": false,
+  "verification_rules": [
+    "Mark routed, not resolved.",
+    "Require user/admin confirmation after manual steps."
+  ],
+  "success_criteria": "User/admin receives clear manual provisioning correction path.",
+  "failure_modes": ["insufficient_context_for_guidance"],
+  "user_visible_label": "Route Provisioning Correction Guidance",
+  "integration_target": "manual_provisioning_workflow",
+  "future_automation_requirements": "Can be replaced by SCIM/admin API-based remediation after governance approval.",
+  "notes_for_future_real_integration": "Guided/manual only in V1 to avoid overclaiming provisioning automation."
+}

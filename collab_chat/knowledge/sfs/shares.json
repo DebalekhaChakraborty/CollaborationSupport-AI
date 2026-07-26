@@ -1,0 +1,35 @@
+[
+  {
+    "server": "fs01",
+    "fqdn": "fs01.corp.local",
+    "ip": "10.20.30.40",
+    "share": "Finance",
+    "unc_root": "\\\\fs01\\Finance",
+    "owner": "finance.owner@corp.local",
+    "custodian": "Finance Operations",
+    "request_group": "Finance_Read",
+    "default_drive_letter": "F"
+  },
+  {
+    "server": "fs01",
+    "fqdn": "fs01.corp.local",
+    "ip": "10.20.30.40",
+    "share": "HR",
+    "unc_root": "\\\\fs01\\HR",
+    "owner": "hr.owner@corp.local",
+    "custodian": "HR Operations",
+    "request_group": "GG_HR_Access",
+    "default_drive_letter": "H"
+  },
+  {
+    "server": "fs01",
+    "fqdn": "fs01.corp.local",
+    "ip": "10.20.30.40",
+    "share": "Projects",
+    "unc_root": "\\\\fs01\\Projects",
+    "owner": "projects.owner@corp.local",
+    "custodian": "PMO Team",
+    "request_group": "GG_Projects_Modify",
+    "default_drive_letter": "P"
+  }
+]

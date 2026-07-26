@@ -1,0 +1,23 @@
+{
+  "action_id": "slack.lookup_slack_user_by_email",
+  "product": "Slack",
+  "flow_group": "User Access & Provisioning",
+  "issue_types": ["slack_provisioning_access", "slack_user_deactivated_or_missing"],
+  "description": "Looks up Slack user by email to determine whether workspace identity exists.",
+  "required_inputs": ["target_email"],
+  "optional_inputs": ["workspace_name"],
+  "preconditions": ["slack_api_access_available"],
+  "execution_type": "slack_api",
+  "risk_level": "low",
+  "requires_approval": false,
+  "verification_rules": [
+    "Differentiate user found vs user missing.",
+    "Use diagnosed status when user is missing."
+  ],
+  "success_criteria": "Slack user existence by email is validated.",
+  "failure_modes": ["slack_api_lookup_failed", "insufficient_slack_scope"],
+  "user_visible_label": "Lookup Slack User by Email",
+  "integration_target": "slack_api",
+  "future_automation_requirements": "Requires users:read.email scope and workspace access.",
+  "notes_for_future_real_integration": "Can be composed with provisioning diagnostics and SCIM checks in future iterations."
+}

@@ -1,0 +1,38 @@
+{
+  "action_id": "webex.diagnose_outlook_calendar_integration",
+  "product": "Webex",
+  "integration": "webex",
+  "flow_group": "Calendar & Scheduling Integration",
+  "issue_types": [
+    "webex_outlook_calendar_integration_failure"
+  ],
+  "description": "Combines Webex identity and Graph mailbox context to diagnose Outlook scheduling/calendar integration failures.",
+  "required_inputs": [
+    "target_email"
+  ],
+  "optional_inputs": [
+    "organizer_email",
+    "meeting_id",
+    "webex_site"
+  ],
+  "preconditions": [
+    "target_email_provided"
+  ],
+  "execution_type": "hybrid",
+  "risk_level": "low",
+  "requires_approval": false,
+  "verification_rules": [
+    "Classify likely cause: organizer mismatch, mailbox/scope issue, Webex identity mismatch, or uncertain.",
+    "Return explicit escalation path when admin changes are required."
+  ],
+  "success_criteria": "Likely Outlook-Webex integration blocker is diagnosed with actionable next step.",
+  "failure_modes": [
+    "graph_unavailable",
+    "webex_identity_missing",
+    "insufficient_context"
+  ],
+  "user_visible_label": "Diagnose Outlook-Webex Integration",
+  "integration_target": "webex_api+microsoft_graph",
+  "future_automation_requirements": "Automated calendar remediation requires elevated Graph scopes and strict governance controls.",
+  "notes_for_future_real_integration": "MVP diagnosis prioritizes least privilege and transparent scope limits."
+}

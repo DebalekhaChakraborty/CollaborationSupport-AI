@@ -1,0 +1,37 @@
+{
+  "action_id": "webex.diagnose_provisioning_delay",
+  "product": "Webex",
+  "integration": "webex",
+  "flow_group": "Access & Entitlement",
+  "issue_types": [
+    "webex_provisioning_delay_or_identity_mismatch"
+  ],
+  "description": "Diagnoses likely provisioning delay versus identity mismatch or missing entitlement for Webex access.",
+  "required_inputs": [
+    "target_email"
+  ],
+  "optional_inputs": [
+    "target_upn",
+    "webex_site",
+    "first_time_access"
+  ],
+  "preconditions": [
+    "target_email_provided"
+  ],
+  "execution_type": "hybrid",
+  "risk_level": "low",
+  "requires_approval": false,
+  "verification_rules": [
+    "Classify provisioning delay vs identity mismatch vs missing account.",
+    "State clearly when IIQ/manual provisioning systems are not directly integrated."
+  ],
+  "success_criteria": "Provisioning diagnosis and escalation path are clearly reported.",
+  "failure_modes": [
+    "webex_lookup_failed",
+    "insufficient_identity_context"
+  ],
+  "user_visible_label": "Diagnose Webex Provisioning Delay",
+  "integration_target": "webex_api+identity_diagnostics",
+  "future_automation_requirements": "Direct IIQ/provisioning workflow integration required for closed-loop automation.",
+  "notes_for_future_real_integration": "MVP reports best-effort diagnosis and manual admin path without overclaiming provisioning control."
+}

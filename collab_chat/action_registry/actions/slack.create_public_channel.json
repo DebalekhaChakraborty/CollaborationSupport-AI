@@ -1,0 +1,23 @@
+{
+  "action_id": "slack.create_public_channel",
+  "product": "Slack",
+  "flow_group": "Channel Management",
+  "issue_types": ["slack_channel_create_public", "slack_channel_name_conflict"],
+  "description": "Creates a new public Slack channel when the requested name is available.",
+  "required_inputs": ["channel_name"],
+  "optional_inputs": ["creator_email", "workspace_name", "initial_member_emails"],
+  "preconditions": ["slack_api_access_available", "channel_name_validated"],
+  "execution_type": "slack_api",
+  "risk_level": "medium",
+  "requires_approval": true,
+  "verification_rules": [
+    "Mark created when channel_id is returned.",
+    "Mark diagnosed if name conflict blocks creation."
+  ],
+  "success_criteria": "Public channel is created and channel metadata is returned.",
+  "failure_modes": ["channel_name_conflict", "slack_channel_create_failed", "insufficient_slack_scope"],
+  "user_visible_label": "Create Public Channel",
+  "integration_target": "slack_api",
+  "future_automation_requirements": "Requires conversations:write and governance approval for channel creation.",
+  "notes_for_future_real_integration": "Ownership semantics should remain honest: Slack has no native channel-manager role concept."
+}

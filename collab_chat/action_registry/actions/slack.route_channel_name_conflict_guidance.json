@@ -1,0 +1,23 @@
+{
+  "action_id": "slack.route_channel_name_conflict_guidance",
+  "product": "Slack",
+  "flow_group": "Channel Management",
+  "issue_types": ["slack_channel_name_conflict"],
+  "description": "Routes the requester to guided/manual conflict resolution when channel name is already in use.",
+  "required_inputs": ["channel_name"],
+  "optional_inputs": ["workspace_name"],
+  "preconditions": ["channel_conflict_diagnosed"],
+  "execution_type": "guided_manual",
+  "risk_level": "low",
+  "requires_approval": false,
+  "verification_rules": [
+    "Mark routed, not resolved.",
+    "Require alternative channel name before retry."
+  ],
+  "success_criteria": "User receives actionable next steps to resolve channel naming conflict.",
+  "failure_modes": ["insufficient_context_for_guidance"],
+  "user_visible_label": "Route Channel Name Conflict Guidance",
+  "integration_target": "manual_provisioning_workflow",
+  "future_automation_requirements": "Could include automatic naming suggestion policies.",
+  "notes_for_future_real_integration": "Guidance-only to avoid unauthorized naming overrides."
+}

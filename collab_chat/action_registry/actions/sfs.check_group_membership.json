@@ -1,0 +1,37 @@
+{
+  "action_id": "sfs.check_group_membership",
+  "product": "SFS",
+  "integration": "sfs",
+  "flow_group": "Access / Security issue",
+  "issue_types": [
+    "sfs_access_security_issue",
+    "sfs_entitlement_mismatch",
+    "sfs_group_membership_validation"
+  ],
+  "description": "Checks whether the user belongs to required entitlement groups for shared-drive access.",
+  "required_inputs": [
+    "target_user",
+    "required_groups"
+  ],
+  "optional_inputs": [],
+  "preconditions": [
+    "target_user_identified",
+    "required_groups_provided"
+  ],
+  "execution_type": "sfs_adapter",
+  "risk_level": "low",
+  "requires_approval": false,
+  "verification_rules": [
+    "Return matched and missing groups.",
+    "Indicate if membership likely explains access issue."
+  ],
+  "success_criteria": "Membership verdict is returned with missing-group guidance when applicable.",
+  "failure_modes": [
+    "user_not_found",
+    "group_context_missing"
+  ],
+  "user_visible_label": "Check Entitlement Group Membership",
+  "integration_target": "sfs_adapter",
+  "future_automation_requirements": "Automated group assignment requires IAM governance and approval integration.",
+  "notes_for_future_real_integration": "In non-domain WinRM contexts this may provide limited target-user visibility."
+}

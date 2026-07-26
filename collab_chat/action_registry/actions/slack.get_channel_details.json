@@ -1,0 +1,23 @@
+{
+  "action_id": "slack.get_channel_details",
+  "product": "Slack",
+  "flow_group": "Channel Management",
+  "issue_types": ["slack_channel_create_public", "slack_channel_create_private", "slack_channel_name_conflict"],
+  "description": "Retrieves Slack channel metadata for verification and operational context.",
+  "required_inputs": ["channel_id"],
+  "optional_inputs": ["channel_name"],
+  "preconditions": ["slack_api_access_available"],
+  "execution_type": "slack_api",
+  "risk_level": "low",
+  "requires_approval": false,
+  "verification_rules": [
+    "Mark diagnosed if channel details are retrieved.",
+    "Do not imply access resolved solely from metadata retrieval."
+  ],
+  "success_criteria": "Channel metadata is retrieved or channel-not-found diagnosis is returned.",
+  "failure_modes": ["slack_channel_info_failed", "channel_not_found"],
+  "user_visible_label": "Get Channel Details",
+  "integration_target": "slack_api",
+  "future_automation_requirements": "Requires conversations:read scope.",
+  "notes_for_future_real_integration": "Can support richer governance validation in enterprise mode."
+}

@@ -1,0 +1,77 @@
+[
+  {
+    "user": "deba.user",
+    "display_name": "Deba User",
+    "email": "deba.user@corp.local",
+    "groups": [
+      "GG_Common_Users"
+    ]
+  },
+  {
+    "user": "finance.read.user",
+    "display_name": "Finance Read User (Demo)",
+    "email": "finance.read.user@corp.local",
+    "groups": [
+      "Finance_Read",
+      "GG_Finance_Read",
+      "GG_Common_Users"
+    ]
+  },
+  {
+    "user": "finance.modify.user",
+    "display_name": "Finance Modify User (Demo)",
+    "email": "finance.modify.user@corp.local",
+    "groups": [
+      "Finance_Modify",
+      "GG_Finance_Modify",
+      "GG_Common_Users"
+    ]
+  },
+  {
+    "user": "user_finance_read",
+    "display_name": "Finance Read User",
+    "email": "finance.read@corp.local",
+    "groups": [
+      "Finance_Read",
+      "GG_Finance_Read",
+      "GG_Common_Users"
+    ]
+  },
+  {
+    "user": "user_finance_modify",
+    "display_name": "Finance Modify User",
+    "email": "finance.modify@corp.local",
+    "groups": [
+      "Finance_Modify",
+      "GG_Finance_Modify",
+      "GG_Common_Users"
+    ]
+  },
+  {
+    "user": "project.user",
+    "display_name": "Project User",
+    "email": "project.user@corp.local",
+    "groups": [
+      "GG_Projects_Modify",
+      "GG_Common_Users"
+    ]
+  },
+  {
+    "user": "remote.user",
+    "display_name": "Remote User",
+    "email": "remote.user@corp.local",
+    "groups": [
+      "Finance_Read",
+      "GG_Finance_Read",
+      "GG_Remote_Users"
+    ]
+  },
+  {
+    "user": "user_hr_denied",
+    "display_name": "HR Denied User",
+    "email": "hr.denied@corp.local",
+    "groups": [
+      "GG_Common_Users"
+    ]
+  }
+]

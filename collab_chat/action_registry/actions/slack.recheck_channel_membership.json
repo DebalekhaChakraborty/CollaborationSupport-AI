@@ -1,0 +1,26 @@
+{
+  "action_id": "slack.recheck_channel_membership",
+  "product": "Slack",
+  "flow_group": "Channel Management",
+  "issue_types": ["access_issue", "channel_membership_problem"],
+  "description": "Verifies and optionally re-adds a user to a specific Slack channel.",
+  "required_inputs": [
+    "target_email",
+    "channel_name"
+  ],
+  "preconditions": [
+    "user_in_workspace",
+    "channel_exists"
+  ],
+  "execution_type": "guided_manual",
+  "risk_level": "low",
+  "requires_approval": true,
+  "success_criteria": "User reports being able to see and write in channel.",
+  "failure_modes": [
+    "channel_is_private_no_auth"
+  ],
+  "user_visible_label": "Recheck Channel Membership",
+  "integration_target": "manual_provisioning_workflow",
+  "future_automation_requirements": "Requires Slack admin/member-management API permissions (for example conversations:read, conversations:write, users:read.email) and tenant-approved automation policy.",
+  "notes_for_future_real_integration": "V1 keeps this guided/manual to avoid overclaiming channel-admin rights in restricted workspaces."
+}

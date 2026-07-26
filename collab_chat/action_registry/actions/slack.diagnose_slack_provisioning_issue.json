@@ -1,0 +1,23 @@
+{
+  "action_id": "slack.diagnose_slack_provisioning_issue",
+  "product": "Slack",
+  "flow_group": "User Access & Provisioning",
+  "issue_types": ["slack_provisioning_access", "slack_identity_mismatch_email_or_upn", "slack_user_deactivated_or_missing"],
+  "description": "Runs a hybrid diagnosis across Entra and Slack to classify likely provisioning blockers.",
+  "required_inputs": ["target_email", "expected_entra_group_name"],
+  "optional_inputs": ["target_upn", "workspace_name", "first_time_access", "previously_deactivated"],
+  "preconditions": ["slack_api_access_available", "entra_graph_access_available"],
+  "execution_type": "hybrid",
+  "risk_level": "low",
+  "requires_approval": false,
+  "verification_rules": [
+    "Return diagnosed classification and admin-action indicator.",
+    "Escalate when diagnosis points to admin-only path."
+  ],
+  "success_criteria": "A clear provisioning diagnosis code is produced with actionable next step.",
+  "failure_modes": ["entra_lookup_failed", "slack_lookup_failed", "partial_integration_failure"],
+  "user_visible_label": "Diagnose Slack Provisioning Issue",
+  "integration_target": "entra_id+slack_api",
+  "future_automation_requirements": "Can later orchestrate SCIM/admin provisioning flows where available.",
+  "notes_for_future_real_integration": "Do not claim SCIM provisioning in V1; this action is diagnosis-first."
+}

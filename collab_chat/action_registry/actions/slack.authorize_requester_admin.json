@@ -1,0 +1,24 @@
+{
+  "action_id": "slack.authorize_requester_admin",
+  "product": "Slack",
+  "flow_group": "User Access & Provisioning",
+  "issue_types": ["slack_provisioning_access", "slack_channel_access_issue"],
+  "description": "Validates whether the current requester is a member of the configured Slack admin Entra group before allowing Slack operations.",
+  "required_inputs": ["requester_email"],
+  "optional_inputs": ["requester_upn", "admin_group_name"],
+  "preconditions": ["requester_identity_available", "entra_graph_access_available"],
+  "execution_type": "entra_graph",
+  "risk_level": "low",
+  "requires_approval": false,
+  "verification_rules": [
+    "Requester must be found and enabled in Entra.",
+    "Requester must be a member of configured Slack admin group."
+  ],
+  "success_criteria": "Requester authorization status is explicit and auditable.",
+  "failure_modes": ["requester_not_found", "requester_disabled", "requester_not_admin", "entra_lookup_failed"],
+  "user_visible_label": "Authorize Slack Requester",
+  "integration_target": "entra_id",
+  "future_automation_requirements": "Can be backed by policy service for fine-grained role checks.",
+  "notes_for_future_real_integration": "This is an authorization gate, not a remediation action."
+}
+

@@ -1,0 +1,22 @@
+{
+  "action_id": "onedrive.check_cloud_quota",
+  "product": "OneDrive",
+  "issue_types": ["files_not_syncing", "quota_exceeded_error", "sync_error_red_x"],
+  "description": "Checks the user's OneDrive cloud quota via Microsoft Graph API.",
+  "required_inputs": [
+    "target_user_id"
+  ],
+  "preconditions": [
+    "user_authenticated"
+  ],
+  "execution_type": "graph_api",
+  "risk_level": "low",
+  "requires_approval": false,
+  "success_criteria": "Returns remaining quota space and flags if full.",
+  "failure_modes": [
+    "graph_api_unreachable"
+  ],
+  "user_visible_label": "Check OneDrive Cloud Quota",
+  "integration_target": "microsoft_graph",
+  "future_automation_requirements": "Requires Microsoft Graph authentication scoped to read user OneDrive data."
+}

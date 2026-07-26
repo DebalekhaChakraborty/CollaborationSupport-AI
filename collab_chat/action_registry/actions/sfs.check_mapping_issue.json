@@ -1,0 +1,39 @@
+{
+  "action_id": "sfs.check_mapping_issue",
+  "product": "SFS",
+  "integration": "sfs",
+  "flow_group": "Mapping Issues",
+  "issue_types": [
+    "sfs_mapping_issue",
+    "sfs_drive_disappears",
+    "sfs_map_drive_failure"
+  ],
+  "description": "Diagnoses drive mapping issues by validating mapping state and likely root cause.",
+  "required_inputs": [
+    "target_user",
+    "unc_path"
+  ],
+  "optional_inputs": [
+    "drive_letter"
+  ],
+  "preconditions": [
+    "target_user_identified",
+    "unc_path_provided"
+  ],
+  "execution_type": "sfs_adapter",
+  "risk_level": "low",
+  "requires_approval": false,
+  "verification_rules": [
+    "Classify mapping issue (DNS, entitlement, ACL mismatch, missing mapping record).",
+    "Provide specific remediation path."
+  ],
+  "success_criteria": "Mapping issue type is diagnosed and command/escalation guidance is provided.",
+  "failure_modes": [
+    "mapping_record_not_found",
+    "diagnostic_data_unavailable"
+  ],
+  "user_visible_label": "Diagnose Drive Mapping Issue",
+  "integration_target": "sfs_adapter",
+  "future_automation_requirements": "Automated persistent remapping requires endpoint-management controls and approval policies.",
+  "notes_for_future_real_integration": "V1 collects mapping evidence and guidance without forcing persistent changes."
+}

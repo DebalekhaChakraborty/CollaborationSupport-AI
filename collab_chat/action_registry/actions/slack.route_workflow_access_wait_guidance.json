@@ -1,0 +1,23 @@
+{
+  "action_id": "slack.route_workflow_access_wait_guidance",
+  "product": "Slack",
+  "flow_group": "Workflow Builder Access & Automation",
+  "issue_types": ["slack_workflow_builder_access_delay"],
+  "description": "Routes users to wait-and-retry guidance when workflow access appears to be in entitlement propagation window.",
+  "required_inputs": ["target_email"],
+  "optional_inputs": ["reported_delay_hours"],
+  "preconditions": ["workflow_access_delay_diagnosed"],
+  "execution_type": "guided_manual",
+  "risk_level": "low",
+  "requires_approval": false,
+  "verification_rules": [
+    "Mark routed, not resolved.",
+    "Escalate if still blocked after wait window."
+  ],
+  "success_criteria": "User receives explicit wait/retry/escalation guidance for workflow access delay.",
+  "failure_modes": ["insufficient_context_for_guidance"],
+  "user_visible_label": "Route Workflow Access Wait Guidance",
+  "integration_target": "slack_workflow_guidance",
+  "future_automation_requirements": "Could integrate entitlement propagation telemetry in future.",
+  "notes_for_future_real_integration": "No direct automation in V1; guidance-first path."
+}

@@ -1,0 +1,22 @@
+{
+  "action_id": "sharepoint.get_site_owner_details",
+  "product": "SharePoint",
+  "issue_types": ["site_owner_lookup", "access_request_routing"],
+  "description": "Retrieves Site Owner details from AvePoint.",
+  "required_inputs": [
+    "site_url"
+  ],
+  "preconditions": [
+    "user_authenticated"
+  ],
+  "execution_type": "simulated",
+  "risk_level": "low",
+  "requires_approval": false,
+  "success_criteria": "Owner details array retrieved successfully.",
+  "failure_modes": [
+    "site_not_in_avepoint",
+    "avepoint_api_down"
+  ],
+  "user_visible_label": "Retrieve Site Owner Details",
+  "integration_target": "avepoint"
+}

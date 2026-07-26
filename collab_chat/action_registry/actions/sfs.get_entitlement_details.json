@@ -1,0 +1,37 @@
+{
+  "action_id": "sfs.get_entitlement_details",
+  "product": "SFS",
+  "integration": "sfs",
+  "flow_group": "Enquiry / Help",
+  "issue_types": [
+    "sfs_enquiry_help",
+    "sfs_owner_lookup",
+    "sfs_entitlement_lookup"
+  ],
+  "description": "Returns owner/custodian and entitlement details for a shared-drive path, plus user membership context.",
+  "required_inputs": [
+    "target_user",
+    "unc_path"
+  ],
+  "optional_inputs": [],
+  "preconditions": [
+    "target_user_identified",
+    "unc_path_provided"
+  ],
+  "execution_type": "sfs_adapter",
+  "risk_level": "low",
+  "requires_approval": false,
+  "verification_rules": [
+    "Ensure output includes ownership and entitlement group details when available.",
+    "Provide request-flow guidance if entitlement is missing."
+  ],
+  "success_criteria": "User receives clear entitlement and ownership context with next action.",
+  "failure_modes": [
+    "metadata_not_found",
+    "entitlement_data_missing"
+  ],
+  "user_visible_label": "Get Entitlement Details",
+  "integration_target": "sfs_adapter",
+  "future_automation_requirements": "CMDB or IAM catalog integration can provide authoritative ownership and request flow.",
+  "notes_for_future_real_integration": "V1 data comes from local metadata and diagnostics."
+}

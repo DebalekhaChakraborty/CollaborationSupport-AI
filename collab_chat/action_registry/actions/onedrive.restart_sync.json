@@ -1,0 +1,31 @@
+{
+  "action_id": "onedrive.restart_sync",
+  "product": "OneDrive",
+  "flow_group": "Processing Changes Stuck",
+  "issue_types": ["files_not_syncing", "sync_issue", "processing_changes_stuck", "sync_stuck", "sync_error_red_x", "local_client_issue"],
+  "description": "Executes OneDrive local reset/restart on the target Windows endpoint over WinRM.",
+  "required_inputs": [
+    "target_host"
+  ],
+  "preconditions": [
+    "target_host_reachable",
+    "endpoint_winrm_configured",
+    "endpoint_write_actions_enabled"
+  ],
+  "execution_type": "winrm_ps",
+  "risk_level": "low",
+  "requires_approval": false,
+  "verification_rules": [
+    "confirm_onedrive_process_running_after_restart",
+    "confirm_processing_changes_progress"
+  ],
+  "success_criteria": "OneDrive process is restarted and local sync health improves.",
+  "failure_modes": [
+    "endpoint_unreachable",
+    "onedrive_executable_not_found",
+    "winrm_execution_failed"
+  ],
+  "user_visible_label": "Restart OneDrive Sync",
+  "integration_target": "windows_endpoint_adapter",
+  "future_automation_requirements": "Requires WinRM reachability and endpoint credentials."
+}

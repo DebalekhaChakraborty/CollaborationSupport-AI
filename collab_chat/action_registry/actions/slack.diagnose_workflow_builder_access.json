@@ -1,0 +1,23 @@
+{
+  "action_id": "slack.diagnose_workflow_builder_access",
+  "product": "Slack",
+  "flow_group": "Workflow Builder Access & Automation",
+  "issue_types": ["slack_workflow_builder_access_delay", "slack_workflow_builder_guided_creation_issue"],
+  "description": "Diagnoses likely Workflow Builder access blockers (propagation delay, permission, or plan limitation).",
+  "required_inputs": ["target_email"],
+  "optional_inputs": ["workflow_issue_subtype", "can_see_workflows_menu", "reported_delay_hours", "workspace_plan"],
+  "preconditions": ["slack_api_access_available"],
+  "execution_type": "hybrid",
+  "risk_level": "low",
+  "requires_approval": false,
+  "verification_rules": [
+    "Return diagnosed outcome and admin-action indicator.",
+    "Escalate if plan/permission limitation likely."
+  ],
+  "success_criteria": "Workflow access diagnosis is produced with explicit next-step path.",
+  "failure_modes": ["slack_auth_failed", "slack_user_lookup_failed"],
+  "user_visible_label": "Diagnose Workflow Builder Access",
+  "integration_target": "slack_api+slack_workflow_guidance",
+  "future_automation_requirements": "Would benefit from plan-capability metadata and admin policy APIs.",
+  "notes_for_future_real_integration": "V1 focuses on diagnosis and guidance, not direct workflow automation."
+}

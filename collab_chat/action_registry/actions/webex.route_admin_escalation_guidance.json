@@ -1,0 +1,45 @@
+{
+  "action_id": "webex.route_admin_escalation_guidance",
+  "product": "Webex",
+  "integration": "webex",
+  "flow_group": "Guided Media Troubleshooting",
+  "issue_types": [
+    "webex_host_access_issue",
+    "webex_outlook_calendar_integration_failure",
+    "webex_recording_query_or_failure",
+    "webex_slack_integration_issue",
+    "webex_provisioning_delay_or_identity_mismatch",
+    "webex_audio_video_guided_troubleshooting",
+    "webex_personal_room_issue",
+    "webex_webinar_entitlement_or_configuration"
+  ],
+  "description": "Provides guided escalation routing details for Webex Control Hub/admin/Tech Care handoff.",
+  "required_inputs": [
+    "target_email"
+  ],
+  "optional_inputs": [
+    "issue_subtype",
+    "meeting_id",
+    "organizer_email",
+    "workspace_name",
+    "channel_name"
+  ],
+  "preconditions": [
+    "target_email_provided"
+  ],
+  "execution_type": "guided_manual",
+  "risk_level": "low",
+  "requires_approval": false,
+  "verification_rules": [
+    "Mark result as routed guidance.",
+    "Include who to contact and what evidence to provide."
+  ],
+  "success_criteria": "Admin escalation path and required handoff details are clearly provided.",
+  "failure_modes": [
+    "missing_escalation_context"
+  ],
+  "user_visible_label": "Route Webex Admin Escalation Guidance",
+  "integration_target": "webex_escalation_guidance",
+  "future_automation_requirements": "Direct Control Hub/ticketing routing integrations can automate escalation.",
+  "notes_for_future_real_integration": "MVP routes manually with structured guidance."
+}

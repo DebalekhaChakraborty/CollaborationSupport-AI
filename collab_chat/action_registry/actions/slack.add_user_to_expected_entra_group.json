@@ -1,0 +1,24 @@
+{
+  "action_id": "slack.add_user_to_expected_entra_group",
+  "product": "Slack",
+  "flow_group": "User Access & Provisioning",
+  "issue_types": ["slack_provisioning_access", "slack_channel_access_issue"],
+  "description": "Adds the target user to the expected Entra Slack access group after explicit confirmation/approval.",
+  "required_inputs": ["target_email", "expected_entra_group_name"],
+  "optional_inputs": ["target_upn"],
+  "preconditions": ["target_identity_available", "expected_group_known", "approval_obtained"],
+  "execution_type": "entra_graph",
+  "risk_level": "medium",
+  "requires_approval": true,
+  "verification_rules": [
+    "User and group must exist in Entra.",
+    "Group membership should be true after add operation."
+  ],
+  "success_criteria": "Target user is confirmed as member (added now or already member).",
+  "failure_modes": ["target_user_not_found", "group_not_found", "group_add_failed", "entra_lookup_failed"],
+  "user_visible_label": "Add User to Slack Access Group",
+  "integration_target": "entra_id",
+  "future_automation_requirements": "Requires proper Graph app scopes and change governance approvals.",
+  "notes_for_future_real_integration": "Write action; keep approval and audit trail enforced."
+}
+

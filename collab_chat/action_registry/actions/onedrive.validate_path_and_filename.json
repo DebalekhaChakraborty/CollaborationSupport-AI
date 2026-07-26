@@ -1,0 +1,24 @@
+{
+  "action_id": "onedrive.validate_path_and_filename",
+  "product": "OneDrive",
+  "issue_types": ["files_not_syncing", "sync_error_red_x", "invalid_path_filename"],
+  "description": "Verifies that a provided path and filename conform to OneDrive character and length limits.",
+  "required_inputs": [
+    "target_user_id",
+    "target_file_path"
+  ],
+  "preconditions": [
+    "user_authenticated"
+  ],
+  "execution_type": "graph_api",
+  "risk_level": "low",
+  "requires_approval": false,
+  "success_criteria": "Metadata retrieves cleanly without 400 invalid request errors.",
+  "failure_modes": [
+    "invalid_path_error",
+    "item_not_found"
+  ],
+  "user_visible_label": "Validate Path and Filename",
+  "integration_target": "microsoft_graph",
+  "future_automation_requirements": "Requires Microsoft Graph authentication scoped to read user OneDrive data."
+}

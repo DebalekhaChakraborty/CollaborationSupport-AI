@@ -1,0 +1,31 @@
+{
+  "action_id": "onedrive.collect_local_sync_diagnostics",
+  "product": "OneDrive",
+  "flow_group": "Files Not Syncing",
+  "issue_types": ["files_not_syncing", "sync_stuck", "processing_changes_stuck", "local_client_issue"],
+  "description": "Collects local OneDrive process/cache/disk diagnostics on a Windows endpoint over WinRM.",
+  "required_inputs": [
+    "target_host"
+  ],
+  "optional_inputs": [
+    "target_user_id"
+  ],
+  "preconditions": [
+    "target_host_reachable",
+    "endpoint_winrm_configured"
+  ],
+  "execution_type": "winrm_ps",
+  "risk_level": "low",
+  "requires_approval": false,
+  "verification_rules": [
+    "check_diagnostics_payload_complete"
+  ],
+  "success_criteria": "Diagnostics are collected with process/cache/health evidence.",
+  "failure_modes": [
+    "endpoint_unreachable",
+    "winrm_execution_failed"
+  ],
+  "user_visible_label": "Collect OneDrive Local Diagnostics",
+  "integration_target": "windows_endpoint_adapter",
+  "future_automation_requirements": "Requires endpoint WinRM connectivity and least-privilege remote execution permissions."
+}

@@ -1,0 +1,36 @@
+{
+  "action_id": "sfs.suggest_net_use",
+  "product": "SFS",
+  "integration": "sfs",
+  "flow_group": "Mapping Issues",
+  "issue_types": [
+    "sfs_mapping_issue",
+    "sfs_map_drive_failure",
+    "sfs_mapping_instruction_request"
+  ],
+  "description": "Provides safe net use command guidance for mapping a shared drive.",
+  "required_inputs": [
+    "unc_path"
+  ],
+  "optional_inputs": [
+    "drive_letter"
+  ],
+  "preconditions": [
+    "unc_path_provided"
+  ],
+  "execution_type": "guided_manual",
+  "risk_level": "low",
+  "requires_approval": false,
+  "verification_rules": [
+    "Mark as routed guidance, not fully resolved.",
+    "Ensure command includes requested path and drive letter."
+  ],
+  "success_criteria": "User receives mapping command and fallback guidance (FQDN/IP).",
+  "failure_modes": [
+    "invalid_unc_path"
+  ],
+  "user_visible_label": "Suggest Net Use Mapping Command",
+  "integration_target": "manual_mapping_guidance",
+  "future_automation_requirements": "Endpoint orchestration is needed for automatic mapping execution across managed clients.",
+  "notes_for_future_real_integration": "Guidance-only by design to keep default behavior read-only and safe."
+}

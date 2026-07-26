@@ -1,0 +1,23 @@
+{
+  "action_id": "onedrive.reinstall_onedrive_guidance",
+  "product": "OneDrive",
+  "issue_types": ["files_not_syncing", "processing_changes_stuck", "sync_error_red_x", "local_client_reset_needed"],
+  "description": "Guides the user through reinstalling the OneDrive client if the reset fails to clear the issue.",
+  "required_inputs": [
+    "target_user_id"
+  ],
+  "preconditions": [
+    "onedrive_installed_locally"
+  ],
+  "execution_type": "guided_manual",
+  "risk_level": "medium",
+  "requires_approval": true,
+  "success_criteria": "User reports that after reinstalling, the sync client is fully operational.",
+  "failure_modes": [
+    "user_unresponsive",
+    "sync_still_stuck"
+  ],
+  "user_visible_label": "Guide User to Reinstall OneDrive Client",
+  "integration_target": "manual_user_step",
+  "future_automation_requirements": "Requires Intune automation to trigger a clean uninstall and reinstall of the client."
+}

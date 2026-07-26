@@ -1,0 +1,36 @@
+[
+  {
+    "user": "user_finance_read",
+    "path": "\\\\fs01\\Finance",
+    "drive_letter": "F",
+    "mapped": true,
+    "issue": null,
+    "notes": "Healthy baseline mapping."
+  },
+  {
+    "user": "deba.user",
+    "path": "\\\\fs01\\Finance\\Budget",
+    "drive_letter": "F",
+    "mapped": false,
+    "issue": "missing_entitlement",
+    "notes": "User is not part of GG_Finance_Read."
+  },
+  {
+    "user": "project.user",
+    "path": "\\\\fs01\\Projects\\Alpha",
+    "drive_letter": "P",
+    "mapped": true,
+    "issue": "ntfs_mismatch",
+    "notes": "Share allows modify but NTFS modify requires GG_Projects_Alpha_Modify."
+  },
+  {
+    "user": "remote.user",
+    "path": "\\\\fs01\\Finance",
+    "drive_letter": "Z",
+    "mapped": false,
+    "issue": "dns_resolution_flaky",
+    "recommended_server": "fs01.corp.local",
+    "recommended_ip": "10.20.30.40",
+    "notes": "Short hostname resolution is unstable off-network."
+  }
+]

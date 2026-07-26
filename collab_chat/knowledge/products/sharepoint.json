@@ -1,0 +1,118 @@
+{
+  "product": "SharePoint",
+  "use_case_id": "sharepoint_flows_v1",
+  "supported_flow_groups": [
+    "External Sharing Related",
+    "Access & Permission Issues",
+    "Site Provisioning & Governance"
+  ],
+  "issue_types": [
+    "external_access",
+    "guest_access_denied",
+    "shared_link_broken",
+    "site_owner_lookup",
+    "access_request_routing",
+    "governance_reassignment",
+    "workspace_locked",
+    "contact_update",
+    "forbidden_403",
+    "site_deletion_support"
+  ],
+  "trigger_phrases": [
+    "external user cannot access a sharepoint file",
+    "guest access denied",
+    "shared link not working",
+    "external sharing",
+    "who is the site owner",
+    "how do i request access to a site",
+    "locked workspace",
+    "update site contacts",
+    "getting 403 forbidden",
+    "delete sharepoint site"
+  ],
+  "required_questions": [
+    "What is the exact SharePoint site URL or document link?"
+  ],
+  "optional_questions": [
+    "Has the external user accepted the guest invitation?",
+    "Is this a file-level or folder-level sharing issue?",
+    "Are they using an incognito window?",
+    "What is the exact error message?",
+    "Who is the requester's email address?"
+  ],
+  "decision_tree": {
+    "external_sharing_flow": {
+      "condition": "Issue is related to external guest access",
+      "steps": [
+        "Validate external sharing access is enabled",
+        "Confirm guest partner is registered in MyHub and invitation is accepted",
+        "Verify guest is NOT added directly to Site Permissions or Groups",
+        "Confirm sharing is done at item/folder level inside Documents library",
+        "If authentication fails: remove guest, re-register, have guest re-accept and reconfigure MFA",
+        "If still failing: remove guest from User Information List at Site Collection level and re-share"
+      ]
+    },
+    "access_permission_flow": {
+      "condition": "Issue is requesting access to a site or finding owners",
+      "steps": [
+        "Retrieve Site Owner details from AvePoint",
+        "Provide Site Owner details to the requester",
+        "Advise requester to reach out to Site Owners directly for access approval"
+      ]
+    },
+    "site_provisioning_governance_flow": {
+      "condition": "Issue is related to governance, locks, contacts, or deletion",
+      "steps": [
+        "Assist in re-assigning governance tasks if requested",
+        "Unlock locked SharePoint workspaces via admin tools",
+        "Update Primary and Secondary Contacts",
+        "Resolve 403 Forbidden issues through specific troubleshooting",
+        "Delete the site if Site Owners are unable to perform deletion and provide justification"
+      ]
+    }
+  },
+  "resolution_steps": [
+    "Follow the specific flow path based on the issue classification."
+  ],
+  "root_cause_patterns": [
+    "Guest never accepted invite",
+    "Guest MFA configuration error",
+    "Guest incorrectly added to root site permissions instead of item",
+    "Requester does not know site owner to ask for access",
+    "Workspace locked due to governance policy",
+    "User lacks permissions resulting in 403"
+  ],
+  "action_candidates": [
+    "sharepoint.check_external_sharing_enabled",
+    "sharepoint.check_guest_registration_status",
+    "sharepoint.validate_guest_group_assignment",
+    "sharepoint.validate_item_level_share",
+    "sharepoint.remove_guest_from_myhub",
+    "sharepoint.re_register_guest",
+    "sharepoint.resend_guest_invite",
+    "sharepoint.reconfigure_guest_mfa",
+    "sharepoint.remove_guest_from_userinfo_list",
+    "sharepoint.reshare_documents",
+    "sharepoint.get_site_owner_details",
+    "sharepoint.route_requester_to_site_owner",
+    "sharepoint.reassign_governance_tasks",
+    "sharepoint.unlock_workspace",
+    "sharepoint.update_site_contacts",
+    "sharepoint.resolve_403_forbidden",
+    "sharepoint.delete_site_support"
+  ],
+  "escalation_conditions": [
+    "admin policy blocking external sharing",
+    "user is in a blocked domain",
+    "owner details unavailable from AvePoint",
+    "403 persists after standard checks",
+    "guest re-registration and re-share still failed",
+    "site deletion needs higher privilege workflow"
+  ],
+  "verification_expectations": {
+    "external_sharing": "Guest can authenticate and access the specific item.",
+    "access_permission": "Requester successfully routed to site owner.",
+    "governance": "Admin action reflects successfully in workspace state."
+  },
+  "integration_notes": "Actions map to Microsoft Graph, SharePoint Admin PowerShell, Entra ID, AvePoint, and internal MyHub flows."
+}

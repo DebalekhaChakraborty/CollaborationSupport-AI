@@ -1,0 +1,23 @@
+{
+  "action_id": "slack.check_slack_user_active_state",
+  "product": "Slack",
+  "flow_group": "User Access & Provisioning",
+  "issue_types": ["slack_user_deactivated_or_missing", "slack_provisioning_access"],
+  "description": "Checks whether a Slack user account is active or deactivated.",
+  "required_inputs": ["target_email"],
+  "optional_inputs": ["workspace_name"],
+  "preconditions": ["slack_api_access_available"],
+  "execution_type": "slack_api",
+  "risk_level": "low",
+  "requires_approval": false,
+  "verification_rules": [
+    "Report diagnosed/deactivated status without claiming remediation.",
+    "Escalate if reactivation is admin-only."
+  ],
+  "success_criteria": "Slack active/deactivated state is identified for the target user.",
+  "failure_modes": ["slack_api_lookup_failed", "insufficient_slack_scope"],
+  "user_visible_label": "Check Slack User Active State",
+  "integration_target": "slack_api",
+  "future_automation_requirements": "Reactivation automation requires enterprise admin capabilities and policy controls.",
+  "notes_for_future_real_integration": "V1 is diagnostic only for activation state."
+}

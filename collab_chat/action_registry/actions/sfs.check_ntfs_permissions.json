@@ -1,0 +1,39 @@
+{
+  "action_id": "sfs.check_ntfs_permissions",
+  "product": "SFS",
+  "integration": "sfs",
+  "flow_group": "Access / Security issue",
+  "issue_types": [
+    "sfs_access_security_issue",
+    "sfs_access_denied",
+    "sfs_ntfs_mismatch"
+  ],
+  "description": "Checks NTFS ACL alignment for the user on a target UNC path.",
+  "required_inputs": [
+    "target_user",
+    "unc_path"
+  ],
+  "optional_inputs": [
+    "expected_access"
+  ],
+  "preconditions": [
+    "target_user_identified",
+    "unc_path_provided"
+  ],
+  "execution_type": "sfs_adapter",
+  "risk_level": "low",
+  "requires_approval": false,
+  "verification_rules": [
+    "Return NTFS allow/mismatch verdict and evidence.",
+    "Distinguish ACL mismatch from path/network failure."
+  ],
+  "success_criteria": "NTFS permission status is diagnosed with follow-up recommendation.",
+  "failure_modes": [
+    "acl_query_failed",
+    "path_not_found"
+  ],
+  "user_visible_label": "Check NTFS Permissions",
+  "integration_target": "sfs_adapter",
+  "future_automation_requirements": "Automated ACL changes require strict approval and change-management controls.",
+  "notes_for_future_real_integration": "Read-only ACL inspection is enabled by default; mutation flows are intentionally disabled."
+}

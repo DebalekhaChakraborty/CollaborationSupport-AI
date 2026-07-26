@@ -1,0 +1,35 @@
+{
+  "action_id": "webex.lookup_recording_status",
+  "product": "Webex",
+  "integration": "webex",
+  "flow_group": "Recording & Webinar Support",
+  "issue_types": [
+    "webex_recording_query_or_failure"
+  ],
+  "description": "Looks up Webex recording status by host and/or meeting context.",
+  "required_inputs": [],
+  "optional_inputs": [
+    "host_email",
+    "meeting_id",
+    "recording_id"
+  ],
+  "preconditions": [
+    "recording_context_available"
+  ],
+  "execution_type": "webex_api",
+  "risk_level": "low",
+  "requires_approval": false,
+  "verification_rules": [
+    "Return recording found/not-found/processing classification.",
+    "Provide ownership or permission guidance where possible."
+  ],
+  "success_criteria": "Recording status diagnostics are available and clearly explained.",
+  "failure_modes": [
+    "missing_recording_context",
+    "webex_api_unavailable"
+  ],
+  "user_visible_label": "Lookup Webex Recording Status",
+  "integration_target": "webex_api",
+  "future_automation_requirements": "Recording permission/policy updates require admin workflows.",
+  "notes_for_future_real_integration": "MVP supports read-only recording diagnostics."
+}

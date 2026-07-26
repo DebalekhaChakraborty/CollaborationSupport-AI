@@ -1,0 +1,38 @@
+{
+  "action_id": "sfs.answer_faq",
+  "product": "SFS",
+  "integration": "sfs",
+  "flow_group": "Enquiry / Help",
+  "issue_types": [
+    "sfs_enquiry_help",
+    "sfs_owner_lookup",
+    "sfs_access_request_guidance",
+    "sfs_mapping_instruction_request"
+  ],
+  "description": "Answers shared-drive enquiry questions using configured SFS metadata and FAQ guidance.",
+  "required_inputs": [
+    "question"
+  ],
+  "optional_inputs": [
+    "unc_path"
+  ],
+  "preconditions": [
+    "question_provided"
+  ],
+  "execution_type": "sfs_adapter",
+  "risk_level": "low",
+  "requires_approval": false,
+  "verification_rules": [
+    "Ensure response includes actionable guidance, ownership, or entitlement direction.",
+    "Mark unresolved if question requires missing metadata."
+  ],
+  "success_criteria": "User receives clear answer or next request-flow guidance.",
+  "failure_modes": [
+    "question_missing",
+    "metadata_unavailable"
+  ],
+  "user_visible_label": "Answer Shared-Drive Enquiry",
+  "integration_target": "sfs_adapter+knowledge_base",
+  "future_automation_requirements": "Enterprise CMDB/share-catalog integration can enrich ownership and request-flow answers.",
+  "notes_for_future_real_integration": "V1 uses local knowledge data and adapter logic to keep guidance deterministic."
+}

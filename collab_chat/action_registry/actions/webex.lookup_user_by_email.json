@@ -1,0 +1,38 @@
+{
+  "action_id": "webex.lookup_user_by_email",
+  "product": "Webex",
+  "integration": "webex",
+  "flow_group": "Access & Entitlement",
+  "issue_types": [
+    "webex_host_access_issue",
+    "webex_provisioning_delay_or_identity_mismatch",
+    "webex_personal_room_issue",
+    "webex_webinar_entitlement_or_configuration"
+  ],
+  "description": "Lookup Webex person profile by target email.",
+  "required_inputs": [
+    "target_email"
+  ],
+  "optional_inputs": [
+    "webex_site"
+  ],
+  "preconditions": [
+    "target_email_provided"
+  ],
+  "execution_type": "webex_api",
+  "risk_level": "low",
+  "requires_approval": false,
+  "verification_rules": [
+    "Return clear found/not_found status.",
+    "Include normalized person details when found."
+  ],
+  "success_criteria": "Webex identity lookup returns clear result and context.",
+  "failure_modes": [
+    "missing_email",
+    "webex_api_unavailable"
+  ],
+  "user_visible_label": "Lookup Webex User",
+  "integration_target": "webex_api",
+  "future_automation_requirements": "None for read-only lookup beyond valid API credentials/scopes.",
+  "notes_for_future_real_integration": "If API scopes are limited, return diagnostic guidance rather than hard failure."
+}

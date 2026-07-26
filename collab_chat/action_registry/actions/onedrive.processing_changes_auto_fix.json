@@ -1,0 +1,34 @@
+{
+  "action_id": "onedrive.processing_changes_auto_fix",
+  "product": "OneDrive",
+  "flow_group": "Processing Changes Stuck",
+  "issue_types": ["files_not_syncing", "processing_changes_stuck", "processing_changes", "sync_stuck", "local_client_issue"],
+  "description": "Runs a governed multi-step local remediation sequence: diagnostics, safe app close, cache cleanup, restart, and local health verification.",
+  "required_inputs": [
+    "target_host"
+  ],
+  "optional_inputs": [
+    "close_apps_first",
+    "target_user_id"
+  ],
+  "preconditions": [
+    "target_host_reachable",
+    "endpoint_winrm_configured",
+    "endpoint_write_actions_enabled"
+  ],
+  "execution_type": "winrm_ps",
+  "risk_level": "medium",
+  "requires_approval": true,
+  "verification_rules": [
+    "evaluate_stepwise_outcome_and_final_verdict"
+  ],
+  "success_criteria": "Auto-fix executes bounded steps and returns final verdict with evidence.",
+  "failure_modes": [
+    "endpoint_unreachable",
+    "one_or_more_remediation_steps_failed",
+    "winrm_execution_failed"
+  ],
+  "user_visible_label": "Auto-Fix Processing Changes",
+  "integration_target": "windows_endpoint_adapter",
+  "future_automation_requirements": "Requires endpoint write approval and governed OneDrive remediation policies."
+}

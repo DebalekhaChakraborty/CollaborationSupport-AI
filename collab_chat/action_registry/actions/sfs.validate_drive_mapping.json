@@ -1,0 +1,40 @@
+{
+  "action_id": "sfs.validate_drive_mapping",
+  "product": "SFS",
+  "integration": "sfs",
+  "flow_group": "Mapping Issues",
+  "issue_types": [
+    "mapping_issue",
+    "sfs_mapping_issue",
+    "sfs_drive_disappears"
+  ],
+  "description": "Diagnoses mapped drive issues for a UNC path and returns remediation guidance.",
+  "required_inputs": [
+    "target_user",
+    "unc_path"
+  ],
+  "optional_inputs": [
+    "drive_letter"
+  ],
+  "preconditions": [
+    "target_user_identified",
+    "unc_path_provided"
+  ],
+  "execution_type": "sfs_adapter",
+  "risk_level": "low",
+  "requires_approval": false,
+  "verification_rules": [
+    "Confirm whether mapping issue is diagnosed as DNS/connectivity/entitlement problem.",
+    "Return command guidance when direct remediation is not enabled."
+  ],
+  "success_criteria": "Mapping diagnosis identifies likely root cause and next action.",
+  "failure_modes": [
+    "missing_unc_path",
+    "dns_resolution_issue",
+    "connectivity_issue"
+  ],
+  "user_visible_label": "Validate Drive Mapping",
+  "integration_target": "sfs_adapter",
+  "future_automation_requirements": "Automated remapping at scale requires endpoint management integration and explicit approval policy.",
+  "notes_for_future_real_integration": "V1 focuses on diagnosis and guided remediation; write actions remain disabled by default."
+}

@@ -1,0 +1,34 @@
+{
+  "action_id": "sfs.test_dns",
+  "product": "SFS",
+  "integration": "sfs",
+  "flow_group": "Mapping Issues",
+  "issue_types": [
+    "sfs_mapping_issue",
+    "sfs_path_resolution_issue",
+    "sfs_dns_issue"
+  ],
+  "description": "Tests DNS resolution for the file server and suggests FQDN/IP fallback when needed.",
+  "required_inputs": [
+    "server"
+  ],
+  "optional_inputs": [],
+  "preconditions": [
+    "server_provided"
+  ],
+  "execution_type": "sfs_adapter",
+  "risk_level": "low",
+  "requires_approval": false,
+  "verification_rules": [
+    "Return resolved hostname/IP details and indicate short-name instability."
+  ],
+  "success_criteria": "DNS status is diagnosed and fallback recommendation is provided when required.",
+  "failure_modes": [
+    "dns_resolution_failed",
+    "dns_tool_unavailable"
+  ],
+  "user_visible_label": "Test File-Server DNS Resolution",
+  "integration_target": "sfs_adapter",
+  "future_automation_requirements": "Enterprise DNS telemetry APIs can improve root-cause confidence for intermittent failures.",
+  "notes_for_future_real_integration": "V1 reports deterministic DNS checks with practical fallback guidance."
+}

@@ -1,0 +1,23 @@
+{
+  "action_id": "slack.validate_entra_email_alignment",
+  "product": "Slack",
+  "flow_group": "User Access & Provisioning",
+  "issue_types": ["slack_identity_mismatch_email_or_upn", "slack_provisioning_access"],
+  "description": "Validates alignment between expected email/UPN and Entra identity attributes.",
+  "required_inputs": ["target_email"],
+  "optional_inputs": ["target_upn"],
+  "preconditions": ["entra_graph_access_available"],
+  "execution_type": "entra_graph",
+  "risk_level": "low",
+  "requires_approval": false,
+  "verification_rules": [
+    "Mark diagnosed when mismatch is identified.",
+    "Prompt for correction guidance when mismatch blocks provisioning."
+  ],
+  "success_criteria": "Email and UPN alignment status is validated and mismatch diagnosis is explicit.",
+  "failure_modes": ["entra_lookup_failed", "identity_attribute_missing"],
+  "user_visible_label": "Validate Entra Email/UPN Alignment",
+  "integration_target": "entra_id",
+  "future_automation_requirements": "Could integrate with identity correction workflows in IAM systems.",
+  "notes_for_future_real_integration": "No direct mutation is performed in V1; this action is diagnostic."
+}

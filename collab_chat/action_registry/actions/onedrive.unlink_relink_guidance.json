@@ -1,0 +1,23 @@
+{
+  "action_id": "onedrive.unlink_relink_guidance",
+  "product": "OneDrive",
+  "issue_types": ["files_not_syncing", "processing_changes_stuck", "sync_error_red_x"],
+  "description": "Guides the user through unlinking their PC from OneDrive and signing back in to rebuild the database.",
+  "required_inputs": [
+    "target_user_id"
+  ],
+  "preconditions": [
+    "onedrive_installed_locally"
+  ],
+  "execution_type": "guided_manual",
+  "risk_level": "medium",
+  "requires_approval": true,
+  "success_criteria": "User reports successful sign-in and completion of initial sync.",
+  "failure_modes": [
+    "user_unresponsive",
+    "credentials_issue"
+  ],
+  "user_visible_label": "Guide User to Unlink and Relink OneDrive",
+  "integration_target": "manual_user_step",
+  "future_automation_requirements": "Requires an Intune or local endpoint automation hook to manipulate account profiles."
+}

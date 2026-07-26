@@ -1,0 +1,37 @@
+{
+  "action_id": "sfs.collect_escalation_artifacts",
+  "product": "SFS",
+  "integration": "sfs",
+  "flow_group": "Mapping Issues",
+  "issue_types": [
+    "sfs_mapping_issue",
+    "sfs_access_security_issue",
+    "sfs_escalation_needed"
+  ],
+  "description": "Collects a structured escalation package with UNC parsing, DNS, connectivity, access, and mapping evidence.",
+  "required_inputs": [
+    "target_user",
+    "unc_path"
+  ],
+  "optional_inputs": [],
+  "preconditions": [
+    "target_user_identified",
+    "unc_path_provided"
+  ],
+  "execution_type": "sfs_adapter",
+  "risk_level": "low",
+  "requires_approval": false,
+  "verification_rules": [
+    "Ensure package includes key diagnostics and evidence lines.",
+    "Mark outcome as routed/escalate rather than resolved."
+  ],
+  "success_criteria": "Escalation package is complete enough for infra/storage support handoff.",
+  "failure_modes": [
+    "diagnostics_unavailable",
+    "incomplete_inputs"
+  ],
+  "user_visible_label": "Collect Escalation Artifacts",
+  "integration_target": "sfs_adapter",
+  "future_automation_requirements": "Ticket-system integration can auto-attach artifacts and route to right support queue.",
+  "notes_for_future_real_integration": "Designed for diagnostic evidence capture; does not perform infrastructure mutations."
+}

@@ -1,0 +1,34 @@
+{
+  "action_id": "sfs.test_connectivity",
+  "product": "SFS",
+  "integration": "sfs",
+  "flow_group": "Mapping Issues",
+  "issue_types": [
+    "sfs_mapping_issue",
+    "sfs_path_resolution_issue",
+    "sfs_connectivity_issue"
+  ],
+  "description": "Runs connectivity diagnostics (ping-style reachability) to the file server.",
+  "required_inputs": [
+    "server"
+  ],
+  "optional_inputs": [],
+  "preconditions": [
+    "server_provided"
+  ],
+  "execution_type": "sfs_adapter",
+  "risk_level": "low",
+  "requires_approval": false,
+  "verification_rules": [
+    "Return reachable/unreachable status and recommended next step."
+  ],
+  "success_criteria": "Connectivity status is determined for target server.",
+  "failure_modes": [
+    "server_unreachable",
+    "connectivity_check_failed"
+  ],
+  "user_visible_label": "Test File-Server Connectivity",
+  "integration_target": "sfs_adapter",
+  "future_automation_requirements": "Network observability integration can provide richer path diagnostics and historical trends.",
+  "notes_for_future_real_integration": "Current check is lightweight and intentionally safe."
+}

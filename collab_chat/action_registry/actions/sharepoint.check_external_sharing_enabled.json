@@ -1,0 +1,21 @@
+{
+  "action_id": "sharepoint.check_external_sharing_enabled",
+  "product": "SharePoint",
+  "issue_types": ["external_access", "guest_access_denied"],
+  "description": "Validates if external sharing is enabled on the SharePoint site.",
+  "required_inputs": [
+    "site_url"
+  ],
+  "preconditions": [
+    "user_authenticated"
+  ],
+  "execution_type": "simulated",
+  "risk_level": "low",
+  "requires_approval": false,
+  "success_criteria": "Returns true or false regarding site sharing policy.",
+  "failure_modes": [
+    "invalid_site_url"
+  ],
+  "user_visible_label": "Check External Sharing Status",
+  "integration_target": "sharepoint_admin"
+}

@@ -1,0 +1,38 @@
+[
+  {
+    "name": "Finance_Read",
+    "description": "Read access to finance shares (demo canonical group)"
+  },
+  {
+    "name": "Finance_Modify",
+    "description": "Modify access to finance shares (demo canonical group)"
+  },
+  {
+    "name": "GG_Finance_Read",
+    "description": "Read access to finance shares"
+  },
+  {
+    "name": "GG_Finance_Modify",
+    "description": "Modify access to finance shares"
+  },
+  {
+    "name": "GG_HR_Access",
+    "description": "Read access to HR shares"
+  },
+  {
+    "name": "GG_Projects_Modify",
+    "description": "Modify access to project shares"
+  },
+  {
+    "name": "GG_Projects_Alpha_Modify",
+    "description": "Modify access to Projects/Alpha subfolder"
+  },
+  {
+    "name": "GG_Common_Users",
+    "description": "Baseline corporate user group"
+  },
+  {
+    "name": "GG_Remote_Users",
+    "description": "Remote worker policy group"
+  }
+]

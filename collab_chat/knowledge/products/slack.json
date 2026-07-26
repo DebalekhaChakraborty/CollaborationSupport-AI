@@ -1,0 +1,134 @@
+{
+  "product": "Slack",
+  "use_case_id": "slack_enterprise_flows_v1",
+  "supported_flow_groups": [
+    "User Access & Provisioning",
+    "Channel Management",
+    "Workflow Builder Access & Automation"
+  ],
+  "use_cases": [
+    "slack_user_access_provisioning_validation",
+    "slack_user_deactivated_or_missing",
+    "slack_identity_mismatch_email_or_upn",
+    "slack_channel_create_public",
+    "slack_channel_create_private",
+    "slack_channel_name_conflict",
+    "slack_workflow_builder_access_delay",
+    "slack_workflow_builder_guided_creation_issue"
+  ],
+  "issue_types": [
+    "slack_provisioning_access",
+    "slack_user_deactivated_or_missing",
+    "slack_identity_mismatch_email_or_upn",
+    "slack_channel_create_public",
+    "slack_channel_create_private",
+    "slack_channel_name_conflict",
+    "slack_workflow_builder_access_delay",
+    "slack_workflow_builder_guided_creation_issue"
+  ],
+  "trigger_phrases": [
+    "user cannot access slack workspace",
+    "user provisioning failed in slack",
+    "slack account is deactivated",
+    "create slack channel",
+    "channel name already exists",
+    "workflow builder missing",
+    "cannot publish workflow in slack"
+  ],
+  "required_questions": [
+    "What is the affected user's email address?",
+    "Which Slack workspace is this request for?",
+    "What exact behavior or error are you seeing?"
+  ],
+  "optional_questions": [
+    "What is the user's UPN in Entra?",
+    "What is the expected Entra access group name?",
+    "Is this first-time provisioning or re-provisioning?",
+    "Was the user previously deactivated in Slack?",
+    "For channel requests, should it be public or private?",
+    "What is the desired channel name?",
+    "Can the user see More > Workflows in Slack?",
+    "How long has the workflow builder access issue been present?"
+  ],
+  "decision_tree": {
+    "provisioning_validation_flow": {
+      "condition": "Issue relates to user access/provisioning",
+      "steps": [
+        "Check if Entra user exists and is enabled",
+        "Validate Entra group membership for expected Slack access group",
+        "Validate Entra email/UPN alignment",
+        "Lookup Slack user by email",
+        "Check Slack user active or deactivated state",
+        "Diagnose provisioning blocker and route correction guidance"
+      ]
+    },
+    "channel_management_flow": {
+      "condition": "Issue relates to channel creation/management",
+      "steps": [
+        "Validate channel name availability",
+        "Create public or private channel based on request",
+        "Add creator as initial member where requested",
+        "Return channel details and next governance note"
+      ]
+    },
+    "workflow_builder_flow": {
+      "condition": "Issue relates to Workflow Builder access or creation",
+      "steps": [
+        "Diagnose whether issue is access delay, plan limitation, or permission scope",
+        "If delay likely under 24h, provide wait guidance",
+        "Provide navigation guidance for Workflows menu",
+        "Provide workflow creation/publish guidance",
+        "Escalate where plan/admin controls are likely blocking"
+      ]
+    }
+  },
+  "root_cause_patterns": [
+    "Missing Entra group membership",
+    "Disabled/misaligned Entra identity",
+    "Slack user missing from workspace",
+    "Slack user deactivated",
+    "Slack profile email mismatch",
+    "Channel naming conflict",
+    "Workflow Builder access propagation delay",
+    "Workflow Builder restricted by plan/admin"
+  ],
+  "action_candidates": [
+    "slack.validate_entra_group_membership",
+    "slack.check_entra_user_enabled",
+    "slack.validate_entra_email_alignment",
+    "slack.lookup_slack_user_by_email",
+    "slack.check_slack_user_active_state",
+    "slack.diagnose_slack_provisioning_issue",
+    "slack.route_provisioning_correction_guidance",
+    "slack.check_channel_name_availability",
+    "slack.create_public_channel",
+    "slack.create_private_channel",
+    "slack.invite_creator_to_channel",
+    "slack.get_channel_details",
+    "slack.route_channel_name_conflict_guidance",
+    "slack.diagnose_workflow_builder_access",
+    "slack.provide_workflow_builder_navigation_guidance",
+    "slack.provide_workflow_creation_guidance",
+    "slack.route_workflow_access_wait_guidance"
+  ],
+  "escalation_conditions": [
+    "Entra identity valid but Slack user missing and provisioning requires admin/SCIM",
+    "Slack user deactivated and reactivation rights are admin-only",
+    "Channel naming conflict cannot be resolved by requester",
+    "Workflow Builder capability limited by Slack plan/admin policy",
+    "Provisioning mismatch requires manual identity correction"
+  ],
+  "verification_expectations": {
+    "slack_provisioning_access": "Provisioning blocker is diagnosed with clear next action path.",
+    "slack_channel_create_public": "Public channel is created and creator membership is validated.",
+    "slack_channel_create_private": "Private channel is created and creator membership is validated.",
+    "slack_workflow_builder_access_delay": "Guidance or escalation path is delivered based on delay/permissions.",
+    "slack_workflow_builder_guided_creation_issue": "User receives actionable guidance to navigate, create, and publish workflow."
+  },
+  "integration_notes": {
+    "slack_api": "Used for channel and user lookups, channel creation, invitations, and channel metadata.",
+    "entra_id": "Used for user identity, enabled status, and group membership validation.",
+    "manual_provisioning_workflow": "Used when real enterprise provisioning automation is not available.",
+    "slack_workflow_guidance": "Used for Workflow Builder navigation and guided/manual remediation when API automation is limited."
+  }
+}

@@ -1,0 +1,50 @@
+[
+  {
+    "question_patterns": [
+      "who owns",
+      "owner of",
+      "folder owner"
+    ],
+    "answer_template": "Ownership and custodian details can be retrieved using the folder metadata action."
+  },
+  {
+    "question_patterns": [
+      "what path should i use",
+      "correct path",
+      "unc path"
+    ],
+    "answer_template": "Use the canonical UNC path from entitlement metadata, preferably with FQDN in remote scenarios."
+  },
+  {
+    "question_patterns": [
+      "what ad group gives access",
+      "which group gives access",
+      "entitlement group"
+    ],
+    "answer_template": "Use entitlement lookup to identify the required AD/security group for the requested folder."
+  },
+  {
+    "question_patterns": [
+      "how to request access",
+      "request access",
+      "need access"
+    ],
+    "answer_template": "Submit access request to the folder owner/custodian with business justification and required access level."
+  },
+  {
+    "question_patterns": [
+      "how to create folder",
+      "new project folder",
+      "team folder"
+    ],
+    "answer_template": "Folder provisioning is typically an admin-governed workflow; collect owner, retention, and ACL requirements before request."
+  },
+  {
+    "question_patterns": [
+      "mapping instruction",
+      "map drive",
+      "net use"
+    ],
+    "answer_template": "Use mapped-drive guidance and verify DNS/connectivity first for reliable mapping."
+  }
+]

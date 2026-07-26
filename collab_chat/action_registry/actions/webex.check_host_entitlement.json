@@ -1,0 +1,37 @@
+{
+  "action_id": "webex.check_host_entitlement",
+  "product": "Webex",
+  "integration": "webex",
+  "flow_group": "Access & Entitlement",
+  "issue_types": [
+    "webex_host_access_issue",
+    "webex_provisioning_delay_or_identity_mismatch"
+  ],
+  "description": "Checks host entitlement/license signal for a Webex user.",
+  "required_inputs": [
+    "target_email"
+  ],
+  "optional_inputs": [
+    "meeting_id"
+  ],
+  "preconditions": [
+    "target_email_provided"
+  ],
+  "execution_type": "webex_api",
+  "risk_level": "low",
+  "requires_approval": false,
+  "verification_rules": [
+    "Classify entitlement as present, missing, or unknown due to scope limitations.",
+    "Return actionable next step."
+  ],
+  "success_criteria": "Host entitlement diagnosis is produced with confidence note.",
+  "failure_modes": [
+    "missing_email",
+    "webex_api_unavailable",
+    "scope_limited_verification"
+  ],
+  "user_visible_label": "Check Webex Host Entitlement",
+  "integration_target": "webex_api",
+  "future_automation_requirements": "License-management write workflows would require admin APIs and approvals.",
+  "notes_for_future_real_integration": "Read-only entitlement diagnostics in MVP; no automatic license assignment."
+}

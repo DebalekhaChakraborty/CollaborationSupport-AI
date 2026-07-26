@@ -1,0 +1,23 @@
+{
+  "action_id": "onedrive.reset_client_guidance",
+  "product": "OneDrive",
+  "issue_types": ["files_not_syncing", "processing_changes_stuck", "sync_error_red_x", "local_client_reset_needed"],
+  "description": "Provides guided manual instructions for the user to reset their local OneDrive sync client.",
+  "required_inputs": [
+    "target_user_id"
+  ],
+  "preconditions": [
+    "onedrive_installed_locally"
+  ],
+  "execution_type": "guided_manual",
+  "risk_level": "medium",
+  "requires_approval": true,
+  "success_criteria": "User reports that sync has resumed and processing changes cleared.",
+  "failure_modes": [
+    "user_unresponsive",
+    "reset_fails"
+  ],
+  "user_visible_label": "Guide User to Reset OneDrive Client",
+  "integration_target": "manual_user_step",
+  "future_automation_requirements": "None. This action provides user-guided manual instructions only."
+}

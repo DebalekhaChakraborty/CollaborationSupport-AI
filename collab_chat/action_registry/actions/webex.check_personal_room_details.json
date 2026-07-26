@@ -1,0 +1,32 @@
+{
+  "action_id": "webex.check_personal_room_details",
+  "product": "Webex",
+  "integration": "webex",
+  "flow_group": "Recording & Webinar Support",
+  "issue_types": [
+    "webex_personal_room_issue"
+  ],
+  "description": "Checks personal room availability/details for a Webex user.",
+  "required_inputs": [
+    "target_email"
+  ],
+  "optional_inputs": [],
+  "preconditions": [
+    "target_email_provided"
+  ],
+  "execution_type": "webex_api",
+  "risk_level": "low",
+  "requires_approval": false,
+  "verification_rules": [
+    "Return personal room found/missing signal with URL details where available."
+  ],
+  "success_criteria": "Personal room diagnostic outcome is clearly reported.",
+  "failure_modes": [
+    "missing_webex_account",
+    "personal_room_not_enabled"
+  ],
+  "user_visible_label": "Check Personal Room Details",
+  "integration_target": "webex_api",
+  "future_automation_requirements": "Personal room reset/correction requires admin-side Webex controls.",
+  "notes_for_future_real_integration": "MVP diagnosis does not mutate personal room settings."
+}

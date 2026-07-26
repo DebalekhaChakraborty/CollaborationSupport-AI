@@ -1,0 +1,30 @@
+# Local environment and credentials
+.env
+.env.*
+!.env.example
+!.env.sample
+*.pem
+*.key
+*credentials*.json
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Build and generated output
+dist/
+build/
+*.egg-info/
+.coverage
+htmlcov/
+
+# Local lab transcripts and private demo notes
+docs/archive/
+
+# OS/editor noise
+.DS_Store
+.idea/
+.vscode/

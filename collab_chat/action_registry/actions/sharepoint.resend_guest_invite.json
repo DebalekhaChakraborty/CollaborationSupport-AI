@@ -1,0 +1,21 @@
+{
+  "action_id": "sharepoint.resend_guest_invite",
+  "product": "SharePoint",
+  "issue_types": ["external_access", "guest_access_denied"],
+  "description": "Resends a SharePoint guest invitation to an external user email address.",
+  "required_inputs": [
+    "target_email"
+  ],
+  "preconditions": [
+    "caller_role_allows_invites",
+    "external_sharing_enabled_on_site"
+  ],
+  "execution_type": "simulated",
+  "risk_level": "low",
+  "requires_approval": true,
+  "success_criteria": "User successfully clicks link and authenticates.",
+  "failure_modes": [
+    "email_bounced"
+  ],
+  "user_visible_label": "Resend Guest Invite"
+}

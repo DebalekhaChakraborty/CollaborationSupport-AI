@@ -1,0 +1,23 @@
+{
+  "action_id": "onedrive.pause_resume_sync_guidance",
+  "product": "OneDrive",
+  "issue_types": ["files_not_syncing", "processing_changes_stuck"],
+  "description": "Guides the user to manually pause and resume the OneDrive client sync.",
+  "required_inputs": [
+    "target_user_id"
+  ],
+  "preconditions": [
+    "onedrive_installed_locally"
+  ],
+  "execution_type": "guided_manual",
+  "risk_level": "low",
+  "requires_approval": true,
+  "success_criteria": "User reports that pausing and resuming the sync cleared the processing stuck state.",
+  "failure_modes": [
+    "user_unresponsive",
+    "sync_still_stuck"
+  ],
+  "user_visible_label": "Guide User to Pause/Resume Sync",
+  "integration_target": "manual_user_step",
+  "future_automation_requirements": "Requires an Intune or local endpoint automation hook to force sync state operations."
+}

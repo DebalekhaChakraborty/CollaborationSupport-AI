@@ -1,0 +1,23 @@
+{
+  "action_id": "slack.invite_creator_to_channel",
+  "product": "Slack",
+  "flow_group": "Channel Management",
+  "issue_types": ["slack_channel_create_public", "slack_channel_create_private"],
+  "description": "Invites the channel creator/requester to the target channel.",
+  "required_inputs": ["channel_id", "creator_email"],
+  "optional_inputs": ["creator_user_id"],
+  "preconditions": ["slack_api_access_available", "channel_exists"],
+  "execution_type": "slack_api",
+  "risk_level": "low",
+  "requires_approval": true,
+  "verification_rules": [
+    "Confirm invite attempted/completed.",
+    "Treat already_in_channel as successful membership state."
+  ],
+  "success_criteria": "Creator invite is completed or creator is already in channel.",
+  "failure_modes": ["creator_not_found", "invite_failed", "insufficient_slack_scope"],
+  "user_visible_label": "Invite Creator to Channel",
+  "integration_target": "slack_api",
+  "future_automation_requirements": "Requires conversations:write and users:read.email scopes.",
+  "notes_for_future_real_integration": "Could include batch invite for initial members in later versions."
+}

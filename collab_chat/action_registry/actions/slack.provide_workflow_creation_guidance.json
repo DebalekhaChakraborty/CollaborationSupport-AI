@@ -1,0 +1,23 @@
+{
+  "action_id": "slack.provide_workflow_creation_guidance",
+  "product": "Slack",
+  "flow_group": "Workflow Builder Access & Automation",
+  "issue_types": ["slack_workflow_builder_guided_creation_issue"],
+  "description": "Provides guided/manual workflow creation and publish best-practice steps.",
+  "required_inputs": ["target_email"],
+  "optional_inputs": ["workflow_issue_subtype"],
+  "preconditions": ["workflow_builder_access_diagnosed"],
+  "execution_type": "guided_manual",
+  "risk_level": "low",
+  "requires_approval": false,
+  "verification_rules": [
+    "Mark routed and request user confirmation after steps.",
+    "Do not overclaim direct workflow creation automation."
+  ],
+  "success_criteria": "User receives actionable workflow creation/publish guidance.",
+  "failure_modes": ["insufficient_context_for_guidance"],
+  "user_visible_label": "Provide Workflow Creation Guidance",
+  "integration_target": "slack_workflow_guidance",
+  "future_automation_requirements": "May integrate with workflow templates and managed governance controls.",
+  "notes_for_future_real_integration": "V1 intentionally avoids unsupported direct workflow creation claims."
+}

@@ -1,0 +1,41 @@
+{
+  "action_id": "sfs.check_access",
+  "product": "SFS",
+  "integration": "sfs",
+  "flow_group": "Access / Security issue",
+  "issue_types": [
+    "sfs_access_security_issue",
+    "sfs_access_denied",
+    "sfs_entitlement_mismatch"
+  ],
+  "description": "Runs read-only SFS access diagnosis on a UNC path: parse path, verify share/folder, inspect share+NTFS ACL evidence, validate AD group membership for the resolved target user, evaluate effective access, and classify root cause.",
+  "required_inputs": [
+    "target_user",
+    "unc_path"
+  ],
+  "optional_inputs": [
+    "expected_access"
+  ],
+  "preconditions": [
+    "target_user_identified",
+    "unc_path_provided",
+    "ad_query_configured_for_winrm"
+  ],
+  "execution_type": "sfs_adapter",
+  "risk_level": "low",
+  "requires_approval": false,
+  "verification_rules": [
+    "Return diagnosis code for missing entitlement, NTFS mismatch, invalid path, or healthy access.",
+    "Provide next-step recommendation with supporting evidence."
+  ],
+  "success_criteria": "Root cause category is identified (for example missing_entitlement) and user receives an actionable next step.",
+  "failure_modes": [
+    "invalid_unc_path",
+    "path_not_found",
+    "integration_failure"
+  ],
+  "user_visible_label": "Check Access on Shared Drive",
+  "integration_target": "sfs_adapter",
+  "future_automation_requirements": "Automated ACL remediation needs approved IAM/file-admin workflow and write controls.",
+  "notes_for_future_real_integration": "V1 is diagnostics-first and read-only by default."
+}
