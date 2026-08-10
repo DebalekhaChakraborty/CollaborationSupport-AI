@@ -262,7 +262,6 @@ def test_entra_adapter_result_shape_missing_credentials(monkeypatch):
     monkeypatch.delenv("MS_ACCESS_TOKEN", raising=False)
     monkeypatch.delenv("ENTRA_TENANT_ID", raising=False)
     monkeypatch.delenv("ENTRA_CLIENT_ID", raising=False)
-    monkeypatch.delenv("ENTRA_CLIENT_SECRET", raising=False)
     monkeypatch.delenv("AAD_TENANT_ID", raising=False)
     monkeypatch.delenv("AAD_CLIENT_ID", raising=False)
     monkeypatch.delenv("AAD_CLIENT_SECRET", raising=False)

@@ -105,7 +105,7 @@ ENTRA_AUTH_MODE = os.environ.get("ENTRA_AUTH_MODE", "delegated")
 ENTRA_ACCESS_TOKEN = os.environ.get("ENTRA_ACCESS_TOKEN", "")
 ENTRA_TENANT_ID = os.environ.get("ENTRA_TENANT_ID") or os.environ.get("AAD_TENANT_ID", "")
 ENTRA_CLIENT_ID = os.environ.get("ENTRA_CLIENT_ID") or os.environ.get("AAD_CLIENT_ID", "")
-ENTRA_CLIENT_SECRET = os.environ.get("ENTRA_CLIENT_SECRET") or os.environ.get("AAD_CLIENT_SECRET", "")
+AAD_CLIENT_SECRET = os.environ.get("AAD_CLIENT_SECRET", "")
 ENTRA_GRAPH_BASE_URL = os.environ.get("ENTRA_GRAPH_BASE_URL", "https://graph.microsoft.com/v1.0")
 
 # SFS / NAS integration settings

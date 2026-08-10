@@ -82,7 +82,6 @@ try:
     alias_pairs = (
         ("AAD_TENANT_ID", "ENTRA_TENANT_ID"),
         ("AAD_CLIENT_ID", "ENTRA_CLIENT_ID"),
-        ("AAD_CLIENT_SECRET", "ENTRA_CLIENT_SECRET"),
     )
     for source_key, target_key in alias_pairs:
         source_val = os.environ.get(source_key, "")

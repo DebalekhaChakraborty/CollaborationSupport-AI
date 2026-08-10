@@ -10,7 +10,7 @@ from collab_chat.config import (
     ENTRA_ACCESS_TOKEN,
     ENTRA_TENANT_ID,
     ENTRA_CLIENT_ID,
-    ENTRA_CLIENT_SECRET,
+    AAD_CLIENT_SECRET,
     ENTRA_GRAPH_BASE_URL,
 )
 
@@ -23,7 +23,7 @@ class EntraAdapter:
         self.access_token = ENTRA_ACCESS_TOKEN
         self.tenant_id = ENTRA_TENANT_ID
         self.client_id = ENTRA_CLIENT_ID
-        self.client_secret = ENTRA_CLIENT_SECRET
+        self.client_secret = AAD_CLIENT_SECRET
         self.base_url = ENTRA_GRAPH_BASE_URL
         self._app_token_cache: Optional[str] = None
         self._app_token_expiry_epoch: float = 0.0
@@ -34,7 +34,7 @@ class EntraAdapter:
         self.access_token = os.environ.get("ENTRA_ACCESS_TOKEN", self.access_token)
         self.tenant_id = os.environ.get("ENTRA_TENANT_ID") or os.environ.get("AAD_TENANT_ID") or self.tenant_id
         self.client_id = os.environ.get("ENTRA_CLIENT_ID") or os.environ.get("AAD_CLIENT_ID") or self.client_id
-        self.client_secret = os.environ.get("ENTRA_CLIENT_SECRET") or os.environ.get("AAD_CLIENT_SECRET") or self.client_secret
+        self.client_secret = os.environ.get("AAD_CLIENT_SECRET") or self.client_secret
         self.base_url = os.environ.get("ENTRA_GRAPH_BASE_URL", self.base_url)
 
     def _normalized(
