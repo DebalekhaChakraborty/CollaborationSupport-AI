@@ -1,0 +1,19 @@
+{
+  "action_id": "teams.clear_cache",
+  "product": "Microsoft Teams",
+  "flow_group": "Performance Issues",
+  "issue_types": ["teams_performance_issue", "teams_slow", "teams_freezing", "teams_hanging", "teams_crashing", "teams_cache_issue", "teams_not_launching"],
+  "description": "Stops only allowlisted Teams processes, clears contents of the Microsoft-documented New Teams cache subtree, and attempts a safe relaunch in the logged-in user session.",
+  "required_inputs": ["target_host"],
+  "optional_inputs": ["target_user_id"],
+  "preconditions": ["target_host_reachable", "target_host_registered", "endpoint_winrm_configured", "endpoint_mini_agent_available", "endpoint_write_actions_enabled"],
+  "execution_type": "winrm_ps",
+  "risk_level": "medium",
+  "requires_approval": true,
+  "verification_rules": ["confirm_teams_cache_item_count_reduction", "require_user_performance_confirmation"],
+  "success_criteria": "Only the approved New Teams cache subtree is cleaned and the client restart is attempted with structured evidence.",
+  "failure_modes": ["target_host_missing", "target_host_not_registered", "endpoint_unreachable", "mini_agent_unavailable", "teams_cache_cleanup_failed", "teams_relaunch_not_confirmed"],
+  "user_visible_label": "Clear Microsoft Teams Cache",
+  "integration_target": "windows_endpoint_adapter",
+  "future_automation_requirements": "Requires explicit approval, enabled endpoint write actions, and the mini-agent running in the logged-in user session."
+}

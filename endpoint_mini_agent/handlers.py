@@ -9,6 +9,10 @@ from typing import Any, Callable, Dict, List, Optional
 from endpoint_mini_agent.models import MiniAgentCommand, MiniAgentResult
 
 
+TEAMS_CACHE_RELATIVE_PATH = r"AppData\Local\Packages\MSTeams_8wekyb3d8bbwe\LocalCache\Microsoft\MSTeams"
+TEAMS_PROCESS_ALLOWLIST = ("ms-teams", "msteams", "teams")
+
+
 def _extract_json(text: str) -> Optional[Dict[str, Any]]:
     raw = (text or "").strip()
     if not raw:
@@ -614,6 +618,279 @@ def handle_processing_changes_auto_fix(command: MiniAgentCommand) -> Dict[str, A
     return result.to_dict()
 
 
+def handle_collect_teams_diagnostics(command: MiniAgentCommand) -> Dict[str, Any]:
+    script = r"""
+$ErrorActionPreference = "SilentlyContinue"
+$package = Get-AppxPackage -Name MSTeams -ErrorAction SilentlyContinue | Select-Object -First 1
+$teamsProcesses = @(Get-Process -Name 'ms-teams','msteams','teams' -ErrorAction SilentlyContinue)
+$processNames = @($teamsProcesses | Select-Object -ExpandProperty ProcessName -Unique)
+$cachePath = Join-Path $env:USERPROFILE 'AppData\Local\Packages\MSTeams_8wekyb3d8bbwe\LocalCache\Microsoft\MSTeams'
+$cacheExists = Test-Path -LiteralPath $cachePath
+$cacheItemCount = 0
+if ($cacheExists) {
+  $cacheItemCount = @(Get-ChildItem -LiteralPath $cachePath -Force -Recurse -ErrorAction SilentlyContinue).Count
+}
+$classicPath = Join-Path $env:LOCALAPPDATA 'Microsoft\Teams\current\Teams.exe'
+$classicExists = Test-Path -LiteralPath $classicPath
+$classicVersion = $null
+if ($classicExists) {
+  $classicVersion = (Get-Item -LiteralPath $classicPath -ErrorAction SilentlyContinue).VersionInfo.FileVersion
+}
+$disk = Get-CimInstance Win32_LogicalDisk -Filter "DeviceID='C:'" -ErrorAction SilentlyContinue
+[PSCustomObject]@{
+  action_success = $true
+  error_code = $null
+  error_message = $null
+  new_teams_package_present = [bool]$package
+  new_teams_package_name = if ($package) { $package.Name } else { $null }
+  new_teams_package_version = if ($package) { [string]$package.Version } else { $null }
+  classic_teams_present = [bool]$classicExists
+  classic_teams_version = $classicVersion
+  teams_running = [bool]($teamsProcesses.Count -gt 0)
+  teams_process_count = [int]$teamsProcesses.Count
+  teams_process_names = $processNames
+  cache_path = $cachePath
+  cache_path_exists = [bool]$cacheExists
+  cache_item_count = [int]$cacheItemCount
+  c_drive_free_gb = if ($disk) { [Math]::Round($disk.FreeSpace / 1GB, 2) } else { $null }
+  c_drive_total_gb = if ($disk) { [Math]::Round($disk.Size / 1GB, 2) } else { $null }
+} | ConvertTo-Json -Compress -Depth 6
+"""
+    ps = _run_powershell_json(script, timeout_sec=45)
+    if not ps.get("ok"):
+        return _error_result(
+            command,
+            summary="Failed to collect Microsoft Teams diagnostics in the user session.",
+            error=str(ps.get("error")),
+            recommendations=["Verify that the mini-agent is running under the logged-in user session."],
+        )
+
+    payload = ps.get("payload") or {}
+    recommendations: List[str] = []
+    if not payload.get("new_teams_package_present"):
+        recommendations.append("The New Teams MSTeams package was not found; reinstall may be required after approval.")
+    elif not payload.get("teams_running"):
+        recommendations.append("New Teams is installed but not running; verify launch behavior.")
+    if payload.get("c_drive_free_gb") is not None and float(payload.get("c_drive_free_gb", 0)) < 2:
+        recommendations.append("Low free disk space was detected on C:; free space before remediation.")
+    if payload.get("cache_path_exists") and int(payload.get("cache_item_count") or 0) > 0:
+        recommendations.append("The New Teams cache contains local items and is a candidate for approved cleanup.")
+
+    return MiniAgentResult(
+        command_id=command.command_id,
+        ok=True,
+        action=command.action,
+        summary="Collected Microsoft Teams client diagnostics successfully.",
+        final_verdict="diagnosed",
+        details=payload,
+        evidence={
+            "new_teams_package_present": payload.get("new_teams_package_present"),
+            "new_teams_package_version": payload.get("new_teams_package_version"),
+            "teams_running": payload.get("teams_running"),
+            "cache_path_exists": payload.get("cache_path_exists"),
+            "cache_item_count": payload.get("cache_item_count"),
+            "c_drive_free_gb": payload.get("c_drive_free_gb"),
+        },
+        recommendations=recommendations,
+    ).to_dict()
+
+
+def handle_clear_teams_cache(command: MiniAgentCommand) -> Dict[str, Any]:
+    script = r"""
+$ErrorActionPreference = "SilentlyContinue"
+$cachePath = Join-Path $env:USERPROFILE 'AppData\Local\Packages\MSTeams_8wekyb3d8bbwe\LocalCache\Microsoft\MSTeams'
+$packageRoot = Join-Path $env:USERPROFILE 'AppData\Local\Packages\MSTeams_8wekyb3d8bbwe'
+$pathApproved = $cachePath.StartsWith(($packageRoot + '\'), [System.StringComparison]::OrdinalIgnoreCase)
+$cacheExists = Test-Path -LiteralPath $cachePath
+$beforeProcesses = @(Get-Process -Name 'ms-teams','msteams','teams' -ErrorAction SilentlyContinue)
+$teamsRunningBefore = [bool]($beforeProcesses.Count -gt 0)
+$stoppedCount = 0
+foreach ($proc in $beforeProcesses) {
+  try {
+    Stop-Process -Id $proc.Id -Force -ErrorAction Stop
+    $stoppedCount++
+  } catch {
+  }
+}
+if ($beforeProcesses.Count -gt 0) { Start-Sleep -Seconds 2 }
+
+$itemsBefore = 0
+$itemsAfter = 0
+$removedItems = 0
+$actionSuccess = $false
+$errorCode = $null
+$errorMessage = $null
+if (-not $pathApproved) {
+  $errorCode = 'teams_cache_path_not_approved'
+  $errorMessage = 'Resolved cache path is outside the approved New Teams cache subtree.'
+} elseif (-not $cacheExists) {
+  $actionSuccess = $true
+  $errorCode = 'teams_cache_path_not_found'
+} else {
+  $itemsBefore = @(Get-ChildItem -LiteralPath $cachePath -Force -Recurse -ErrorAction SilentlyContinue).Count
+  try {
+    Get-ChildItem -LiteralPath $cachePath -Force -ErrorAction Stop | Remove-Item -Recurse -Force -ErrorAction Stop
+    $itemsAfter = @(Get-ChildItem -LiteralPath $cachePath -Force -Recurse -ErrorAction SilentlyContinue).Count
+    $removedItems = [Math]::Max(0, $itemsBefore - $itemsAfter)
+    $actionSuccess = [bool]($itemsAfter -eq 0)
+    if (-not $actionSuccess) {
+      $errorCode = 'teams_cache_cleanup_incomplete'
+      $errorMessage = 'One or more cache items remained after cleanup.'
+    }
+  } catch {
+    $errorCode = 'teams_cache_cleanup_failed'
+    $errorMessage = $_.Exception.Message
+  }
+}
+
+$package = Get-AppxPackage -Name MSTeams -ErrorAction SilentlyContinue | Select-Object -First 1
+$relaunchAttempted = $false
+$relaunchError = $null
+if ($package) {
+  try {
+    Start-Process 'ms-teams:' -ErrorAction Stop | Out-Null
+    $relaunchAttempted = $true
+    Start-Sleep -Seconds 5
+  } catch {
+    $relaunchAttempted = $true
+    $relaunchError = $_.Exception.Message
+  }
+}
+$afterProcesses = @(Get-Process -Name 'ms-teams','msteams','teams' -ErrorAction SilentlyContinue)
+[PSCustomObject]@{
+  action_success = [bool]$actionSuccess
+  teams_running_before = [bool]$teamsRunningBefore
+  teams_running_after = [bool]($afterProcesses.Count -gt 0)
+  stopped_process_count = [int]$stoppedCount
+  allowed_processes = @('ms-teams','msteams','teams')
+  cache_path = $cachePath
+  cache_path_exists = [bool]$cacheExists
+  cache_path_approved = [bool]$pathApproved
+  items_before = [int]$itemsBefore
+  items_after = [int]$itemsAfter
+  removed_items = [int]$removedItems
+  relaunch_attempted = [bool]$relaunchAttempted
+  relaunch_error = $relaunchError
+  error_code = $errorCode
+  error_message = $errorMessage
+} | ConvertTo-Json -Compress -Depth 6
+"""
+    ps = _run_powershell_json(script, timeout_sec=75)
+    if not ps.get("ok"):
+        return _error_result(
+            command,
+            summary="Failed to clear the Microsoft Teams cache in the user session.",
+            error=str(ps.get("error")),
+            recommendations=["Verify mini-agent user-session access and retry after explicit approval."],
+        )
+
+    payload = ps.get("payload") or {}
+    action_success = bool(payload.get("action_success"))
+    cache_exists = bool(payload.get("cache_path_exists"))
+    if not action_success:
+        summary = "Microsoft Teams cache cleanup failed."
+        verdict = "not_resolved"
+    elif not cache_exists:
+        summary = "The approved New Teams cache path was not present; no files were removed."
+        verdict = "diagnosed"
+    else:
+        summary = "The approved Microsoft Teams cache subtree was cleared and Teams relaunch was attempted."
+        verdict = "needs_confirmation"
+
+    return MiniAgentResult(
+        command_id=command.command_id,
+        ok=action_success,
+        action=command.action,
+        summary=summary,
+        final_verdict=verdict,
+        details=payload,
+        evidence={
+            "teams_running_before": payload.get("teams_running_before"),
+            "teams_running_after": payload.get("teams_running_after"),
+            "cache_path_exists": payload.get("cache_path_exists"),
+            "items_before": payload.get("items_before"),
+            "items_after": payload.get("items_after"),
+            "removed_items": payload.get("removed_items"),
+        },
+        recommendations=["Ask the user whether Microsoft Teams now performs normally before considering reinstall."],
+    ).to_dict()
+
+
+def handle_verify_teams_local_health(command: MiniAgentCommand) -> Dict[str, Any]:
+    script = r"""
+$ErrorActionPreference = "SilentlyContinue"
+$package = Get-AppxPackage -Name MSTeams -ErrorAction SilentlyContinue | Select-Object -First 1
+$teamsProcesses = @(Get-Process -Name 'ms-teams','msteams','teams' -ErrorAction SilentlyContinue)
+$cachePath = Join-Path $env:USERPROFILE 'AppData\Local\Packages\MSTeams_8wekyb3d8bbwe\LocalCache\Microsoft\MSTeams'
+$cacheExists = Test-Path -LiteralPath $cachePath
+$cacheItemCount = 0
+if ($cacheExists) {
+  $cacheItemCount = @(Get-ChildItem -LiteralPath $cachePath -Force -Recurse -ErrorAction SilentlyContinue).Count
+}
+$packagePresent = [bool]$package
+$running = [bool]($teamsProcesses.Count -gt 0)
+$verdict = 'unhealthy'
+$confidence = 0.8
+if ($packagePresent -and $running) {
+  $verdict = 'healthy'
+  $confidence = 0.9
+} elseif ($packagePresent) {
+  $verdict = 'partial'
+  $confidence = 0.7
+}
+[PSCustomObject]@{
+  action_success = $true
+  error_code = $null
+  error_message = $null
+  teams_health_verdict = $verdict
+  confidence = $confidence
+  new_teams_package_present = $packagePresent
+  new_teams_package_name = if ($package) { $package.Name } else { $null }
+  new_teams_package_version = if ($package) { [string]$package.Version } else { $null }
+  teams_running = $running
+  teams_process_count = [int]$teamsProcesses.Count
+  teams_launchable = $packagePresent
+  cache_path = $cachePath
+  cache_path_exists = [bool]$cacheExists
+  cache_item_count = [int]$cacheItemCount
+} | ConvertTo-Json -Compress -Depth 6
+"""
+    ps = _run_powershell_json(script, timeout_sec=45)
+    if not ps.get("ok"):
+        return _error_result(
+            command,
+            summary="Failed to verify Microsoft Teams health in the user session.",
+            error=str(ps.get("error")),
+            recommendations=["Verify mini-agent user-session access and collect endpoint diagnostics."],
+        )
+
+    payload = ps.get("payload") or {}
+    verdict = str(payload.get("teams_health_verdict") or "unhealthy").lower()
+    summary = "Microsoft Teams client health appears healthy."
+    if verdict == "partial":
+        summary = "Microsoft Teams is installed but is not currently running."
+    elif verdict != "healthy":
+        summary = "Microsoft Teams client health is unhealthy."
+
+    return MiniAgentResult(
+        command_id=command.command_id,
+        ok=True,
+        action=command.action,
+        summary=summary,
+        final_verdict="needs_confirmation" if verdict == "healthy" else ("improved" if verdict == "partial" else "not_resolved"),
+        details=payload,
+        evidence={
+            "teams_health_verdict": verdict,
+            "new_teams_package_present": payload.get("new_teams_package_present"),
+            "new_teams_package_version": payload.get("new_teams_package_version"),
+            "teams_running": payload.get("teams_running"),
+            "teams_launchable": payload.get("teams_launchable"),
+            "cache_item_count": payload.get("cache_item_count"),
+        },
+        recommendations=["Ask the user to launch and use Teams, then confirm whether performance is normal."],
+    ).to_dict()
+
+
 HANDLERS: Dict[str, Callable[[MiniAgentCommand], Dict[str, Any]]] = {
     "collect_onedrive_diagnostics": handle_collect_onedrive_diagnostics,
     "restart_onedrive": handle_restart_onedrive,
@@ -621,6 +898,9 @@ HANDLERS: Dict[str, Callable[[MiniAgentCommand], Dict[str, Any]]] = {
     "close_safe_locking_apps": handle_close_safe_locking_apps,
     "verify_onedrive_local_health": handle_verify_onedrive_local_health,
     "processing_changes_auto_fix": handle_processing_changes_auto_fix,
+    "collect_teams_diagnostics": handle_collect_teams_diagnostics,
+    "clear_teams_cache": handle_clear_teams_cache,
+    "verify_teams_local_health": handle_verify_teams_local_health,
 }
 
 
@@ -631,7 +911,7 @@ def dispatch_command(command: MiniAgentCommand) -> Dict[str, Any]:
             command,
             summary=f"Action '{command.action}' is not allowed by mini-agent policy.",
             error="action_not_allowed",
-            recommendations=["Use one of the predefined OneDrive mini-agent actions."],
+            recommendations=["Use one of the predefined OneDrive or Microsoft Teams mini-agent actions."],
         )
     try:
         return handler(command)

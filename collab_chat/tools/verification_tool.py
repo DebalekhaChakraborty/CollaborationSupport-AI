@@ -57,6 +57,9 @@ def _build_escalation_summary(action: Dict[str, Any], execution: Dict[str, Any],
             "meeting_id": details.get("meeting_id"),
             "recording_id": details.get("recording_id"),
         },
+        "endpoint_context": {
+            "target_host": details.get("target_host"),
+        },
         "actions_attempted": [action.get("action_id")],
         "verification_outcome": "escalate",
         "why_escalation_required": reason,
@@ -345,6 +348,91 @@ def _verification_tool(selected_action_json: str, execution_result_json: str, pr
             confidence_delta = 0
             explanation += " User was guided to run the manual reset command locally."
             follow_up = f"{success_criteria} Did the local cache reset process properly?"
+
+        # ----------------------------------------------------------------------
+        # Microsoft Teams performance remediation
+        # ----------------------------------------------------------------------
+        elif action_id == "teams.collect_client_diagnostics":
+            likely_resolved = False
+            verification_status = "diagnosed"
+            confidence_delta = 0
+            package_present = bool(exec_details.get("new_teams_package_present"))
+            teams_running = bool(exec_details.get("teams_running"))
+            cache_exists = bool(exec_details.get("cache_path_exists"))
+            cache_count = int(exec_details.get("cache_item_count") or 0)
+            explanation += " Microsoft Teams client diagnostics were collected."
+            if not package_present:
+                follow_up = "The New Teams package was not found. If cache remediation was already attempted, I can offer an approval-gated reinstall."
+            elif cache_exists and cache_count > 0:
+                follow_up = "I found a populated local Teams cache. I can stop Teams and clear only the approved cache subtree. Should I proceed?"
+            elif not teams_running:
+                follow_up = "New Teams is installed but not running. I can verify client health before proposing remediation."
+            else:
+                follow_up = "Teams is installed and running. I can clear its local cache after your approval, then verify performance."
+
+        elif action_id == "teams.clear_cache":
+            likely_resolved = False
+            action_success = bool(exec_details.get("action_success"))
+            cache_exists = bool(exec_details.get("cache_path_exists"))
+            path_approved = bool(exec_details.get("cache_path_approved", True))
+            items_before = int(exec_details.get("items_before") or 0)
+            items_after = int(exec_details.get("items_after") or 0)
+            if action_success and cache_exists and path_approved and items_after <= items_before:
+                verification_status = "improved"
+                confidence_delta = 8
+                explanation += " Only the approved New Teams cache subtree was cleaned and client relaunch was attempted."
+                follow_up = "The Teams cache was cleared and the client restart was attempted. Is Teams working normally now?"
+            elif action_success and not cache_exists:
+                verification_status = "diagnosed"
+                confidence_delta = 0
+                explanation += " The approved New Teams cache path was not present, so no cache files were removed."
+                follow_up = "No New Teams cache was present. Is the issue still occurring?"
+            else:
+                verification_status = "not_resolved"
+                confidence_delta = -5
+                explanation += " Teams cache cleanup did not complete successfully."
+                follow_up = "Teams cache cleanup failed. I can prepare the existing support escalation path with this endpoint evidence."
+
+        elif action_id == "teams.reinstall_client":
+            package_present = bool(exec_details.get("new_teams_package_present"))
+            action_success = bool(exec_details.get("action_success"))
+            install_exit_code = exec_details.get("install_exit_code")
+            if action_success and package_present and install_exit_code in {0, "0", None}:
+                likely_resolved = True
+                verification_status = "needs_confirmation"
+                confidence_delta = 15
+                explanation += " The Microsoft-signed TeamsBootstrapper completed and the New Teams package is present."
+                follow_up = "Microsoft Teams was reinstalled successfully. Please launch Teams and confirm that performance is back to normal."
+            else:
+                likely_resolved = False
+                verification_status = "not_resolved"
+                confidence_delta = -10
+                error_code = exec_details.get("error_code") or "teams_reinstall_failed"
+                explanation += f" Teams reinstall could not be verified ({error_code})."
+                follow_up = "Teams reinstall failed. Use the existing ServiceNow escalation path with the collected install evidence."
+
+        elif action_id == "teams.verify_client_health":
+            verdict = str(exec_details.get("teams_health_verdict") or "unhealthy").lower()
+            package_present = bool(exec_details.get("new_teams_package_present"))
+            launchable = bool(exec_details.get("teams_launchable"))
+            if verdict == "healthy" and package_present and launchable:
+                likely_resolved = True
+                verification_status = "needs_confirmation"
+                confidence_delta = 12
+                explanation += " New Teams is installed, launchable, and running."
+                follow_up = "Teams health evidence looks good. Please use the client briefly and confirm that performance is normal."
+            elif verdict == "partial" and package_present:
+                likely_resolved = False
+                verification_status = "needs_confirmation"
+                confidence_delta = 3
+                explanation += " New Teams is installed and launchable but is not currently running."
+                follow_up = "Please launch Teams and confirm whether it opens and performs normally."
+            else:
+                likely_resolved = False
+                verification_status = "not_resolved"
+                confidence_delta = -5
+                explanation += " New Teams package or runtime health evidence is missing."
+                follow_up = "Teams remains unhealthy. If approved remediation is exhausted, continue through the existing ServiceNow escalation path."
 
         # ----------------------------------------------------------------------
         # SFS / NAS flows

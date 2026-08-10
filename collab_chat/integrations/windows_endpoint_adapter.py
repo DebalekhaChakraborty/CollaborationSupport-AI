@@ -6,6 +6,7 @@ import re
 import uuid
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
+from urllib.parse import urlparse
 
 from collab_chat.config import (
     ENDPOINT_AGENT_POLL_INTERVAL_SEC,
@@ -25,6 +26,8 @@ from collab_chat.config import (
     ENDPOINT_WINRM_USERNAME,
     ENDPOINT_WINRM_USE_SSL,
     ENDPOINT_WINRM_VALIDATE_CERT,
+    TEAMS_BOOTSTRAPPER_URL,
+    TEAMS_REINSTALL_ENABLED,
 )
 from collab_chat.integrations.winrm_client import WinRMClient, WinRMConfig
 
@@ -33,11 +36,16 @@ logger = logging.getLogger(__name__)
 
 
 ENDPOINT_ALLOWED_EXECUTION_MODES = {"direct_winrm", "mini_agent_file_queue"}
+TEAMS_BOOTSTRAPPER_ALLOWED_HOSTS = {
+    "go.microsoft.com",
+    "aka.ms",
+    "statics.teams.cdn.office.net",
+}
 
 
 class WindowsEndpointAdapter:
     """
-    Governed Windows endpoint automation adapter for OneDrive local-remediation flows.
+    Governed Windows endpoint automation adapter for collaboration client remediation.
 
     This adapter intentionally exposes only named, bounded operations (no arbitrary shell).
     """
@@ -74,6 +82,11 @@ class WindowsEndpointAdapter:
         self.agent_poll_interval_sec = int(
             os.environ.get("ENDPOINT_AGENT_POLL_INTERVAL_SEC", str(ENDPOINT_AGENT_POLL_INTERVAL_SEC))
         )
+        self.teams_bootstrapper_url = os.environ.get("TEAMS_BOOTSTRAPPER_URL", TEAMS_BOOTSTRAPPER_URL)
+        self.teams_reinstall_enabled = os.environ.get(
+            "TEAMS_REINSTALL_ENABLED",
+            "true" if TEAMS_REINSTALL_ENABLED else "false",
+        ).lower() == "true"
 
     def _refresh_runtime_settings(self):
         self.mode = os.environ.get("ENDPOINT_MODE", self.mode).lower()
@@ -110,6 +123,11 @@ class WindowsEndpointAdapter:
         self.log_dir = os.environ.get("ENDPOINT_LOG_DIR", self.log_dir)
         self.result_timeout_sec = int(os.environ.get("ENDPOINT_RESULT_TIMEOUT_SEC", str(self.result_timeout_sec)))
         self.agent_poll_interval_sec = int(os.environ.get("ENDPOINT_AGENT_POLL_INTERVAL_SEC", str(self.agent_poll_interval_sec)))
+        self.teams_bootstrapper_url = os.environ.get("TEAMS_BOOTSTRAPPER_URL", self.teams_bootstrapper_url)
+        self.teams_reinstall_enabled = os.environ.get(
+            "TEAMS_REINSTALL_ENABLED",
+            "true" if self.teams_reinstall_enabled else "false",
+        ).lower() == "true"
 
     def _result(
         self,
@@ -386,6 +404,23 @@ while (((Get-Date) - $start).TotalSeconds -lt $timeoutSec) {{
             "steps_failed",
             "step_results",
             "final_verdict",
+            "new_teams_package_present",
+            "new_teams_package_name",
+            "new_teams_package_version",
+            "classic_teams_present",
+            "classic_teams_version",
+            "teams_running",
+            "teams_process_count",
+            "teams_process_names",
+            "cache_item_count",
+            "teams_running_before",
+            "teams_running_after",
+            "stopped_process_count",
+            "cache_path_approved",
+            "relaunch_attempted",
+            "relaunch_error",
+            "teams_health_verdict",
+            "teams_launchable",
         ):
             if key in mini_payload and key not in details:
                 details[key] = mini_payload.get(key)
@@ -609,6 +644,277 @@ while (((Get-Date) - $start).TotalSeconds -lt $timeoutSec) {{
                 recommendations=["Set ENDPOINT_ENABLE_WRITE_ACTIONS=true for approved remediation actions."],
             )
         return None
+
+    def _teams_mini_agent_guard(self, action: str, target_host: str, mutating: bool) -> Optional[Dict[str, Any]]:
+        if self.execution_mode != "mini_agent_file_queue":
+            return self._result(
+                ok=False,
+                action=action,
+                summary="Microsoft Teams user-session actions require the endpoint mini-agent file queue.",
+                target_host=target_host,
+                details={"configured_execution_mode": self.execution_mode},
+                recommendations=["Set ENDPOINT_EXECUTION_MODE=mini_agent_file_queue and start the mini-agent as the logged-in user."],
+            )
+        return self._guard(action, target_host, mutating=mutating)
+
+    def _validate_teams_bootstrapper_url(self, value: str) -> tuple[bool, str]:
+        try:
+            parsed = urlparse((value or "").strip())
+        except Exception:
+            return False, "TEAMS_BOOTSTRAPPER_URL is invalid."
+        hostname = (parsed.hostname or "").lower()
+        if parsed.scheme.lower() != "https" or hostname not in TEAMS_BOOTSTRAPPER_ALLOWED_HOSTS:
+            return (
+                False,
+                "TEAMS_BOOTSTRAPPER_URL must use HTTPS and an approved Microsoft-owned host.",
+            )
+        return True, ""
+
+    def _teams_admin_winrm_guard(self, action: str, target_host: str) -> Optional[Dict[str, Any]]:
+        if self.mode != "winrm":
+            return self._result(
+                ok=False,
+                action=action,
+                summary="Teams reinstall requires ENDPOINT_MODE=winrm.",
+                target_host=target_host,
+                details={"configured_mode": self.mode},
+            )
+        if not target_host:
+            return self._result(
+                ok=False,
+                action=action,
+                summary="Target host is required for Teams reinstall.",
+                target_host=target_host,
+            )
+        if not self.winrm_username or not self.winrm_password:
+            return self._result(
+                ok=False,
+                action=action,
+                summary="Administrative WinRM credentials are missing for Teams reinstall.",
+                target_host=target_host,
+                details={
+                    "configured": {
+                        "ENDPOINT_WINRM_USERNAME": bool(self.winrm_username),
+                        "ENDPOINT_WINRM_PASSWORD": bool(self.winrm_password),
+                    }
+                },
+            )
+        if not self.enable_write_actions:
+            return self._result(
+                ok=False,
+                action=action,
+                summary="Write actions are disabled for endpoint remediation.",
+                target_host=target_host,
+                details={"ENDPOINT_ENABLE_WRITE_ACTIONS": False},
+            )
+        if not self.teams_reinstall_enabled:
+            return self._result(
+                ok=False,
+                action=action,
+                summary="Microsoft Teams reinstall is disabled by configuration.",
+                target_host=target_host,
+                details={"TEAMS_REINSTALL_ENABLED": False},
+                recommendations=["Set TEAMS_REINSTALL_ENABLED=true only for an approved reinstall demo."],
+            )
+        valid_url, url_error = self._validate_teams_bootstrapper_url(self.teams_bootstrapper_url)
+        if not valid_url:
+            return self._result(
+                ok=False,
+                action=action,
+                summary="Microsoft Teams bootstrapper source is not allowed.",
+                target_host=target_host,
+                details={"error_code": "bootstrapper_url_not_allowed", "error_message": url_error},
+            )
+        return None
+
+    def collect_teams_diagnostics(self, target_host: str) -> Dict[str, Any]:
+        self._refresh_runtime_settings()
+        effective_host = self._effective_target_host(target_host)
+        guard = self._teams_mini_agent_guard(
+            "teams.collect_client_diagnostics",
+            effective_host,
+            mutating=False,
+        )
+        if guard:
+            return guard
+        return self._run_via_mini_agent(
+            adapter_action="teams.collect_client_diagnostics",
+            mini_action="collect_teams_diagnostics",
+            target_host=effective_host,
+            params={},
+            mutating=False,
+        )
+
+    def clear_teams_cache(self, target_host: str) -> Dict[str, Any]:
+        self._refresh_runtime_settings()
+        effective_host = self._effective_target_host(target_host)
+        guard = self._teams_mini_agent_guard("teams.clear_cache", effective_host, mutating=True)
+        if guard:
+            return guard
+        return self._run_via_mini_agent(
+            adapter_action="teams.clear_cache",
+            mini_action="clear_teams_cache",
+            target_host=effective_host,
+            params={},
+            mutating=True,
+        )
+
+    def verify_teams_client_health(self, target_host: str) -> Dict[str, Any]:
+        self._refresh_runtime_settings()
+        effective_host = self._effective_target_host(target_host)
+        guard = self._teams_mini_agent_guard("teams.verify_client_health", effective_host, mutating=False)
+        if guard:
+            return guard
+        return self._run_via_mini_agent(
+            adapter_action="teams.verify_client_health",
+            mini_action="verify_teams_local_health",
+            target_host=effective_host,
+            params={},
+            mutating=False,
+        )
+
+    def reinstall_teams_client(self, target_host: str) -> Dict[str, Any]:
+        self._refresh_runtime_settings()
+        effective_host = self._effective_target_host(target_host)
+        action = "teams.reinstall_client"
+        guard = self._teams_admin_winrm_guard(action, effective_host)
+        if guard:
+            return guard
+
+        source_b64 = base64.b64encode(self.teams_bootstrapper_url.encode("utf-8")).decode("ascii")
+        script = f"""
+$ErrorActionPreference = 'Stop'
+$sourceUrl = [System.Text.Encoding]::UTF8.GetString([System.Convert]::FromBase64String('{source_b64}'))
+$bootstrapperPath = Join-Path $env:TEMP ('teamsbootstrapper-' + [Guid]::NewGuid().ToString('N') + '.exe')
+$isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+$stage = 'admin_check'
+$actionSuccess = $false
+$errorCode = $null
+$errorMessage = $null
+$signatureStatus = $null
+$signatureSubject = $null
+$uninstallAttempted = $false
+$uninstallExitCode = $null
+$installAttempted = $false
+$installExitCode = $null
+$packageBefore = Get-AppxPackage -Name MSTeams -AllUsers -ErrorAction SilentlyContinue | Select-Object -First 1
+$packageAfter = $null
+try {{
+  if (-not $isAdmin) {{
+    $errorCode = 'admin_permission_required'
+    $errorMessage = 'The WinRM execution identity is not an administrator.'
+  }} else {{
+    $stage = 'download'
+    Invoke-WebRequest -Uri $sourceUrl -OutFile $bootstrapperPath -UseBasicParsing -ErrorAction Stop
+    $stage = 'signature_validation'
+    $signature = Get-AuthenticodeSignature -FilePath $bootstrapperPath -ErrorAction Stop
+    $signatureStatus = [string]$signature.Status
+    $signatureSubject = if ($signature.SignerCertificate) {{ [string]$signature.SignerCertificate.Subject }} else {{ $null }}
+    if ($signature.Status -ne 'Valid' -or $signatureSubject -notmatch 'Microsoft') {{
+      $errorCode = 'bootstrapper_signature_invalid'
+      $errorMessage = 'Downloaded TeamsBootstrapper did not have a valid Microsoft signature.'
+    }} else {{
+      if ($packageBefore) {{
+        $stage = 'uninstall'
+        $uninstallAttempted = $true
+        $null = & $bootstrapperPath '-x' '-m' 2>&1
+        $uninstallExitCode = $LASTEXITCODE
+        if ($uninstallExitCode -ne 0) {{
+          $errorCode = 'teams_uninstall_failed'
+          $errorMessage = 'TeamsBootstrapper uninstall returned a non-zero exit code.'
+        }}
+      }}
+      if (-not $errorCode) {{
+        $stage = 'install'
+        $installAttempted = $true
+        $null = & $bootstrapperPath '-p' 2>&1
+        $installExitCode = $LASTEXITCODE
+        if ($installExitCode -ne 0) {{
+          $errorCode = 'teams_install_failed'
+          $errorMessage = 'TeamsBootstrapper provisioning returned a non-zero exit code.'
+        }} else {{
+          Start-Sleep -Seconds 3
+          $stage = 'package_verification'
+          $packageAfter = Get-AppxPackage -Name MSTeams -AllUsers -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $packageAfter) {{
+            $errorCode = 'msteams_package_missing_after_install'
+            $errorMessage = 'The MSTeams package was not present after provisioning.'
+          }} else {{
+            $actionSuccess = $true
+          }}
+        }}
+      }}
+    }}
+  }}
+}} catch {{
+  if (-not $errorCode) {{
+    if ($stage -eq 'download') {{ $errorCode = 'bootstrapper_download_failed' }}
+    elseif ($stage -eq 'signature_validation') {{ $errorCode = 'bootstrapper_signature_validation_failed' }}
+    elseif ($stage -eq 'uninstall') {{ $errorCode = 'teams_uninstall_failed' }}
+    elseif ($stage -eq 'install') {{ $errorCode = 'teams_install_failed' }}
+    else {{ $errorCode = 'teams_reinstall_failed' }}
+  }}
+  $errorMessage = $_.Exception.Message
+}} finally {{
+  if (Test-Path -LiteralPath $bootstrapperPath) {{ Remove-Item -LiteralPath $bootstrapperPath -Force -ErrorAction SilentlyContinue }}
+}}
+[PSCustomObject]@{{
+  action_success = [bool]$actionSuccess
+  admin_context = [bool]$isAdmin
+  source_host = ([Uri]$sourceUrl).Host
+  signature_status = $signatureStatus
+  signature_subject_is_microsoft = [bool]($signatureSubject -match 'Microsoft')
+  package_present_before = [bool]$packageBefore
+  package_version_before = if ($packageBefore) {{ [string]$packageBefore.Version }} else {{ $null }}
+  uninstall_attempted = [bool]$uninstallAttempted
+  uninstall_exit_code = $uninstallExitCode
+  install_attempted = [bool]$installAttempted
+  install_exit_code = $installExitCode
+  new_teams_package_present = [bool]$packageAfter
+  new_teams_package_version = if ($packageAfter) {{ [string]$packageAfter.Version }} else {{ $null }}
+  error_code = $errorCode
+  error_message = $errorMessage
+}} | ConvertTo-Json -Compress -Depth 6
+"""
+        ps = self._run_json_ps(action, effective_host, script)
+        if not ps.get("ok"):
+            return self._result(
+                ok=False,
+                action=action,
+                summary="Microsoft Teams reinstall failed during admin WinRM execution.",
+                target_host=effective_host,
+                details={"error_code": "winrm_execution_failed", "error_message": ps.get("error")},
+                recommendations=["Verify administrative WinRM access and Microsoft download connectivity."],
+                raw_response=ps.get("raw_response"),
+            )
+
+        payload = ps.get("payload") or {}
+        action_success = bool(payload.get("action_success"))
+        summary = (
+            "New Microsoft Teams was reinstalled and its package was verified."
+            if action_success
+            else "New Microsoft Teams reinstall did not complete successfully."
+        )
+        recommendations = (
+            ["Run user-session Teams health verification and ask the user to confirm performance."]
+            if action_success
+            else ["Use the error code and existing ServiceNow escalation path for support follow-up."]
+        )
+        return self._result(
+            ok=action_success,
+            action=action,
+            summary=summary,
+            target_host=effective_host,
+            details=payload,
+            evidence=[
+                f"admin_context={payload.get('admin_context')}",
+                f"signature_status={payload.get('signature_status')}",
+                f"install_exit_code={payload.get('install_exit_code')}",
+                f"new_teams_package_present={payload.get('new_teams_package_present')}",
+            ],
+            recommendations=recommendations,
+            raw_response=ps.get("raw_response"),
+        )
 
     def collect_onedrive_diagnostics(self, target_host: str) -> Dict[str, Any]:
         self._refresh_runtime_settings()

@@ -373,7 +373,7 @@ def _first_missing_input_question(
         "target_email": "What is the user's email address?",
         "target_user_id": "Which user account should I validate in OneDrive (email/UPN)?",
         "target_upn": "What is the user's UPN?",
-        "target_host": "Which endpoint host should I run the OneDrive diagnostics on?",
+        "target_host": "Which registered Windows endpoint should I run diagnostics on?",
         "expected_entra_group_name": "What is the expected Entra access group name?",
         "workspace_name": "Which Slack workspace is this for?",
         "channel_name": "What channel name do you want to use?",

@@ -1,0 +1,81 @@
+{
+  "product": "Microsoft Teams",
+  "use_case_id": "teams_performance_kb0018787_v1",
+  "kb_id": "KB0018787",
+  "supported_flow_groups": [
+    "Performance Issues"
+  ],
+  "issue_types": [
+    "teams_performance_issue",
+    "teams_slow",
+    "teams_freezing",
+    "teams_hanging",
+    "teams_crashing",
+    "teams_cache_issue",
+    "teams_not_launching"
+  ],
+  "trigger_phrases": [
+    "my teams is very slow",
+    "microsoft teams keeps freezing",
+    "teams is hanging",
+    "my teams client is not working properly",
+    "teams keeps crashing",
+    "fix microsoft teams on my laptop",
+    "teams cache issue",
+    "teams will not launch"
+  ],
+  "required_questions": [
+    "Which registered Windows device is affected?"
+  ],
+  "optional_questions": [
+    "Is Teams slow, freezing, crashing, or failing to launch?",
+    "Did the issue continue after the Teams cache was cleared?"
+  ],
+  "decision_tree": {
+    "diagnose_teams_performance": {
+      "condition": "A Microsoft Teams performance, freeze, hang, crash, or launch issue is reported",
+      "steps": [
+        "Collect Microsoft Teams client diagnostics",
+        "Clear only the documented New Teams cache after explicit approval",
+        "Verify Microsoft Teams client health after cache cleanup",
+        "Reinstall New Microsoft Teams only when the user confirms the issue persists and separately approves reinstall",
+        "Verify Microsoft Teams client health after reinstall"
+      ]
+    }
+  },
+  "resolution_steps": [
+    "Collect Microsoft Teams client diagnostics",
+    "Clear only the documented New Teams cache after explicit approval",
+    "Verify Microsoft Teams client health after cache cleanup",
+    "Reinstall New Microsoft Teams only when the user confirms the issue persists and separately approves reinstall"
+  ],
+  "root_cause_patterns": [
+    "Corrupted New Teams cache",
+    "New Teams process is unresponsive or not running",
+    "New Teams package is missing or damaged",
+    "Low endpoint disk space",
+    "Endpoint policy or permission blocks Teams provisioning"
+  ],
+  "action_candidates": [
+    "teams.collect_client_diagnostics",
+    "teams.clear_cache",
+    "teams.verify_client_health",
+    "teams.reinstall_client"
+  ],
+  "escalation_conditions": [
+    "New Teams remains unhealthy after approved cache remediation and reinstall",
+    "admin WinRM or endpoint mini-agent capability is unavailable",
+    "TeamsBootstrapper download, signature validation, removal, or provisioning fails",
+    "endpoint policy blocks MSIX provisioning"
+  ],
+  "verification_expectations": {
+    "teams_performance_issue": "New Teams package and version are present, the client is launchable or running, and the user confirms normal performance.",
+    "teams_slow": "The user confirms Teams responsiveness after cache remediation or reinstall.",
+    "teams_freezing": "The user confirms Teams no longer freezes after remediation.",
+    "teams_hanging": "The Teams process remains responsive after remediation and the user confirms normal operation.",
+    "teams_crashing": "Teams launches and remains operational long enough for the user to confirm stability.",
+    "teams_cache_issue": "The approved New Teams cache subtree is emptied and Teams is restarted, followed by user confirmation.",
+    "teams_not_launching": "The MSTeams package is present and Teams can be launched or is running."
+  },
+  "local_vs_cloud_execution_notes": "Diagnostics, New Teams cache cleanup, and local health verification run through the endpoint mini-agent in the logged-in user session. Reinstall is separately approval-gated and uses governed admin WinRM with Microsoft TeamsBootstrapper."
+}

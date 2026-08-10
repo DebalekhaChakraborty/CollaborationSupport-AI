@@ -1,0 +1,19 @@
+{
+  "action_id": "teams.collect_client_diagnostics",
+  "product": "Microsoft Teams",
+  "flow_group": "Performance Issues",
+  "issue_types": ["teams_performance_issue", "teams_slow", "teams_freezing", "teams_hanging", "teams_crashing", "teams_cache_issue", "teams_not_launching"],
+  "description": "Collects bounded New Teams package, process, cache-count, version, and disk diagnostics in the logged-in Windows user session.",
+  "required_inputs": ["target_host"],
+  "optional_inputs": ["target_user_id"],
+  "preconditions": ["target_host_reachable", "target_host_registered", "endpoint_winrm_configured", "endpoint_mini_agent_available"],
+  "execution_type": "winrm_ps",
+  "risk_level": "low",
+  "requires_approval": false,
+  "verification_rules": ["check_teams_diagnostics_payload_complete"],
+  "success_criteria": "Teams diagnostic evidence is collected without reading cache contents or private Teams data.",
+  "failure_modes": ["target_host_missing", "target_host_not_registered", "endpoint_unreachable", "mini_agent_unavailable", "winrm_execution_failed"],
+  "user_visible_label": "Collect Microsoft Teams Client Diagnostics",
+  "integration_target": "windows_endpoint_adapter",
+  "future_automation_requirements": "Requires WinRM access to the endpoint mini-agent file queue and a mini-agent running in the logged-in user session."
+}

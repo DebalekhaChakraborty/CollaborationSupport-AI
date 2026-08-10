@@ -1,0 +1,19 @@
+{
+  "action_id": "teams.verify_client_health",
+  "product": "Microsoft Teams",
+  "flow_group": "Performance Issues",
+  "issue_types": ["teams_performance_issue", "teams_slow", "teams_freezing", "teams_hanging", "teams_crashing", "teams_cache_issue", "teams_not_launching"],
+  "description": "Verifies New Teams package/version, process state, launchability evidence, and cache state in the logged-in Windows user session.",
+  "required_inputs": ["target_host"],
+  "optional_inputs": ["target_user_id"],
+  "preconditions": ["target_host_reachable", "target_host_registered", "endpoint_winrm_configured", "endpoint_mini_agent_available"],
+  "execution_type": "winrm_ps",
+  "risk_level": "low",
+  "requires_approval": false,
+  "verification_rules": ["confirm_msteams_package_present", "confirm_teams_health_verdict", "require_user_performance_confirmation"],
+  "success_criteria": "A structured Teams health verdict is returned from package, version, process, and cache evidence.",
+  "failure_modes": ["target_host_missing", "target_host_not_registered", "endpoint_unreachable", "mini_agent_unavailable", "msteams_package_missing"],
+  "user_visible_label": "Verify Microsoft Teams Client Health",
+  "integration_target": "windows_endpoint_adapter",
+  "future_automation_requirements": "Requires WinRM access to the endpoint mini-agent queue and the mini-agent running in the logged-in user session."
+}

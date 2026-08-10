@@ -308,6 +308,75 @@ def _resolve_target_host(payload: Dict[str, Any]) -> str | None:
     return None
 
 
+def _resolve_teams_target_host(payload: Dict[str, Any]) -> str | None:
+    """Resolve Teams targets without overriding registered-device constraints."""
+    explicit = (
+        payload.get("target_host")
+        or payload.get("instance_name")
+        or payload.get("hostname")
+        or payload.get("device_name")
+        or payload.get("host")
+    )
+    explicit_host = (
+        explicit.strip().lower().split(":", 1)[0].rstrip(".")
+        if isinstance(explicit, str) and explicit.strip()
+        else ""
+    )
+    allowed_hosts = _extract_allowed_hosts_from_payload(payload)
+
+    def _matches_allowed(candidate: str) -> bool:
+        candidate = (candidate or "").strip().lower().rstrip(".")
+        candidate_forms = {candidate, candidate.split(".", 1)[0]} if candidate else set()
+        for allowed in allowed_hosts:
+            normalized = (allowed or "").strip().lower().rstrip(".")
+            if normalized and candidate_forms.intersection({normalized, normalized.split(".", 1)[0]}):
+                return True
+        return False
+
+    if explicit_host:
+        if allowed_hosts and not _matches_allowed(explicit_host):
+            return None
+        return explicit_host
+    if len(allowed_hosts) == 1:
+        return allowed_hosts[0]
+
+    identifier = _extract_identity_identifier_from_payload(payload)
+    if identifier:
+        try:
+            from collab_chat.integrations.entra_adapter import entra_adapter
+
+            device_res = entra_adapter.get_registered_devices(identifier)
+            if device_res.get("success"):
+                hosts = ((device_res.get("data") or {}).get("allowed_hosts")) or []
+                normalized = [str(host).strip().lower() for host in hosts if str(host).strip()]
+                normalized = list(dict.fromkeys(normalized))
+                if len(normalized) == 1:
+                    return normalized[0]
+        except Exception:
+            return None
+
+    configured_host = (os.environ.get("ENDPOINT_WINRM_HOST") or os.environ.get("WINRM_HOST") or "").strip().lower()
+    if configured_host and (not allowed_hosts or _matches_allowed(configured_host)):
+        return configured_host
+    return None
+
+
+def _teams_target_error(action_id: str) -> Dict[str, Any]:
+    return {
+        "ok": False,
+        "action": action_id,
+        "summary": "A registered Microsoft Teams target device could not be resolved.",
+        "details": {
+            "error_code": "teams_target_host_not_resolved",
+            "error_message": "Select a target_host from the caller's registered allowed_hosts.",
+        },
+        "evidence": [],
+        "recommendations": ["Fetch registered devices from Entra and select an allowed host."],
+        "target_host": "",
+        "mode": os.environ.get("ENDPOINT_MODE", "winrm"),
+    }
+
+
 def _simulate_execution(action_id: str, payload: dict) -> dict:
     """Internal execution logic handling registry mapping."""
     timestamp = _utcnow_iso()
@@ -370,6 +439,50 @@ def _simulate_execution(action_id: str, payload: dict) -> dict:
     elif action_id == "sharepoint.delete_site_support":
         site_url = payload.get("site_url")
         result["details"] = f"Escalated site deletion request for {site_url} to SharePoint governance admins."
+
+    elif action_id == "teams.collect_client_diagnostics":
+        from collab_chat.integrations.windows_endpoint_adapter import windows_endpoint_adapter
+
+        target_host = _resolve_teams_target_host(payload)
+        endpoint_result = (
+            windows_endpoint_adapter.collect_teams_diagnostics(target_host)
+            if target_host
+            else _teams_target_error(action_id)
+        )
+        _set_endpoint_result(result, endpoint_result)
+
+    elif action_id == "teams.clear_cache":
+        from collab_chat.integrations.windows_endpoint_adapter import windows_endpoint_adapter
+
+        target_host = _resolve_teams_target_host(payload)
+        endpoint_result = (
+            windows_endpoint_adapter.clear_teams_cache(target_host)
+            if target_host
+            else _teams_target_error(action_id)
+        )
+        _set_endpoint_result(result, endpoint_result)
+
+    elif action_id == "teams.reinstall_client":
+        from collab_chat.integrations.windows_endpoint_adapter import windows_endpoint_adapter
+
+        target_host = _resolve_teams_target_host(payload)
+        endpoint_result = (
+            windows_endpoint_adapter.reinstall_teams_client(target_host)
+            if target_host
+            else _teams_target_error(action_id)
+        )
+        _set_endpoint_result(result, endpoint_result)
+
+    elif action_id == "teams.verify_client_health":
+        from collab_chat.integrations.windows_endpoint_adapter import windows_endpoint_adapter
+
+        target_host = _resolve_teams_target_host(payload)
+        endpoint_result = (
+            windows_endpoint_adapter.verify_teams_client_health(target_host)
+            if target_host
+            else _teams_target_error(action_id)
+        )
+        _set_endpoint_result(result, endpoint_result)
 
     elif action_id == "onedrive.collect_local_sync_diagnostics":
         from collab_chat.integrations.windows_endpoint_adapter import windows_endpoint_adapter
