@@ -56,8 +56,12 @@ def ensure_persona(callback_context: CallbackContext):
     - Build normalized identity_context
     - Eagerly prefetch allowed hosts once per conversation
     """
-    state = callback_context.state or {}
-    if callback_context.state is None:
+    # ADK State is mapping-like and may be empty (therefore false-y).  Do not
+    # replace an empty live session state with a detached dict, otherwise the
+    # normalized identity/device context is lost before tool execution.
+    state = callback_context.state
+    if state is None:
+        state = {}
         callback_context.state = state
 
     persona = _extract_persona_from_state(state)
@@ -136,8 +140,14 @@ Rules:
 - If an endpoint OneDrive or Microsoft Teams action needs `target_host` and it is not available:
   1) Call `aad_get_my_devices` to fetch the caller's registered devices from Entra/Graph.
   2) Use only hosts from `allowed_hosts` returned by that tool.
-  3) If one host exists, confirm and proceed. If multiple hosts exist, ask user to choose from that list only.
-  4) If device lookup is unavailable/unconfigured but the user explicitly provides an instance name, you may proceed with that confirmed host for demo diagnostics.
+  3) If exactly one host exists, use it automatically as `target_host`; do NOT ask the user to name or confirm the device. "I can't" in response to a device-name question does not mean the registered device is incorrect.
+  4) If multiple hosts exist, ask the user to choose from that list only.
+  5) Microsoft Teams diagnostics are read-only: after one registered host is found, continue through action_selector -> precondition_checker_tool -> action_execution_tool without asking for approval.
+  6) Do not claim that an action/tool is unavailable or offer a ServiceNow ticket unless the relevant tool was actually called and returned a failure. State the returned failure reason truthfully.
+  7) The existing explicit instance-name/configured-host fallback applies only to OneDrive demo actions.
+  8) For Microsoft Teams, pass `allowed_hosts_source` or `device_prefetch_result` in precondition/execution context when available. A host sourced from `endpoint_config_fallback` is not registered-device authorization, and Teams must remain blocked until a registered Entra device is available and selected.
+  9) When reporting a Microsoft Teams diagnostic result, mention the selected registered host exactly once (for example, "I ran diagnostics on dev-windows-instance").
+ 10) If `teams.clear_cache` is blocked because `ENDPOINT_ENABLE_WRITE_ACTIONS=false`, explain that cache clearing is intentionally disabled because it stops Teams and changes local cache files. Say this is a safety configuration, not an identity, registration, or permission failure. Do not describe it merely as "restricted" and do not offer ServiceNow for this expected safety guard.
 
 ### Screenshot / Image Upload Handling
 - If the user uploaded an image/screenshot in this conversation:

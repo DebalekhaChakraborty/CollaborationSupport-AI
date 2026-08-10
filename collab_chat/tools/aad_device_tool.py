@@ -69,7 +69,9 @@ def hydrate_allowed_hosts_from_state(state: Dict[str, Any]) -> Dict[str, Any]:
         fallback_hosts = _extract_allowed_hosts_from_devices(fallback_devices)
         if fallback_hosts:
             state["allowed_hosts"] = fallback_hosts
+            state["allowed_hosts_source"] = "identity_context.devices_fallback"
             identity["allowed_hosts"] = fallback_hosts
+            identity["allowed_hosts_source"] = "identity_context.devices_fallback"
             state["identity_context"] = identity
             return {
                 "ok": True,
@@ -84,7 +86,9 @@ def hydrate_allowed_hosts_from_state(state: Dict[str, Any]) -> Dict[str, Any]:
         endpoint_host = _configured_endpoint_host()
         if endpoint_host:
             state["allowed_hosts"] = [endpoint_host]
+            state["allowed_hosts_source"] = "endpoint_config_fallback"
             identity["allowed_hosts"] = [endpoint_host]
+            identity["allowed_hosts_source"] = "endpoint_config_fallback"
             state["identity_context"] = identity
             return {
                 "ok": True,
@@ -124,14 +128,18 @@ def hydrate_allowed_hosts_from_state(state: Dict[str, Any]) -> Dict[str, Any]:
     allowed_hosts = payload.get("allowed_hosts") or _extract_allowed_hosts_from_devices(devices)
     if not isinstance(allowed_hosts, list):
         allowed_hosts = []
+    allowed_hosts_source = "graph.registeredDevices"
     if not allowed_hosts:
         endpoint_host = _configured_endpoint_host()
         if endpoint_host:
             allowed_hosts = [endpoint_host]
+            allowed_hosts_source = "endpoint_config_fallback"
 
     # Update state for downstream endpoint actions.
     state["allowed_hosts"] = allowed_hosts
+    state["allowed_hosts_source"] = allowed_hosts_source
     identity["allowed_hosts"] = allowed_hosts
+    identity["allowed_hosts_source"] = allowed_hosts_source
     identity["devices"] = devices
     state["identity_context"] = identity
 
@@ -139,7 +147,7 @@ def hydrate_allowed_hosts_from_state(state: Dict[str, Any]) -> Dict[str, Any]:
         "ok": True,
         "allowed_hosts": allowed_hosts,
         "devices_count": len(devices) if isinstance(devices, list) else 0,
-        "source": "graph.registeredDevices",
+        "source": allowed_hosts_source,
         "attempted_identity_values": attempted,
         "error": None,
     }

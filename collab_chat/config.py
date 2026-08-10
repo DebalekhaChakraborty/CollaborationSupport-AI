@@ -23,6 +23,10 @@ def _load_env_overlay(env_var_name: str, default_filename: str):
     return env_file, env_path, loaded
 
 
+TEAMS_ENV_FILE, TEAMS_ENV_PATH, TEAMS_ENV_LOADED = _load_env_overlay(
+    "TEAMS_ENV_FILE",
+    ".env.teams",
+)
 ONEDRIVE_ENV_FILE, ONEDRIVE_ENV_PATH, ONEDRIVE_ENV_LOADED = _load_env_overlay(
     "ONEDRIVE_ENV_FILE",
     ".env.onedrive",

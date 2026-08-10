@@ -1,7 +1,7 @@
 import json
 import os
-from google.adk.tools import FunctionTool
-from typing import List
+from google.adk.tools import FunctionTool, ToolContext
+from typing import Any, List
 from urllib.parse import urlparse
 
 from collab_chat.config import (
@@ -41,6 +41,33 @@ _INPUT_QUESTION_MAP = {
     "slack_user_email": "What is the Slack user email linked to this issue?",
     "target_host": "Which Windows endpoint host should I run this action on?",
 }
+
+
+def _merge_session_endpoint_context(context_vars: Any, tool_context: ToolContext) -> dict:
+    """Inject trusted identity/device context that the model omitted."""
+    if isinstance(context_vars, str):
+        try:
+            context_vars = json.loads(context_vars)
+        except Exception:
+            context_vars = {}
+    merged = dict(context_vars) if isinstance(context_vars, dict) else {}
+    state = tool_context.state
+    if state is None or not hasattr(state, "get"):
+        return merged
+    for key in (
+        "identity_context",
+        "allowed_hosts",
+        "allowed_hosts_source",
+        "device_prefetch_result",
+    ):
+        if key not in merged and key in state:
+            merged[key] = state[key]
+    identity = state.get("identity_context")
+    if isinstance(identity, dict):
+        for key in ("primary_email", "upn", "aad_object_id"):
+            if key not in merged and identity.get(key):
+                merged[key] = identity[key]
+    return merged
 
 
 def _missing_input_questions(missing_inputs: List[str]) -> List[str]:
@@ -114,6 +141,20 @@ def _extract_allowed_hosts(context_data: dict) -> List[str]:
     return list(dict.fromkeys(normalized))
 
 
+def _extract_teams_allowed_hosts(context_data: dict) -> List[str]:
+    """Return registered-device hosts, excluding the legacy endpoint-config fallback."""
+    source = context_data.get("allowed_hosts_source")
+    identity = context_data.get("identity_context")
+    if not source and isinstance(identity, dict):
+        source = identity.get("allowed_hosts_source")
+    prefetch = context_data.get("device_prefetch_result")
+    if not source and isinstance(prefetch, dict):
+        source = prefetch.get("source")
+    if str(source or "").strip().lower() == "endpoint_config_fallback":
+        return []
+    return _extract_allowed_hosts(context_data)
+
+
 def _extract_identity_identifier(context_data: dict) -> str:
     for key in ("target_upn", "target_email", "target_user_id"):
         value = context_data.get(key)
@@ -125,6 +166,13 @@ def _extract_identity_identifier(context_data: dict) -> str:
             value = identity.get(key)
             if isinstance(value, str) and value.strip():
                 return value.strip()
+    # Chat sessions can provide the authenticated user as a flat primary_email
+    # rather than inside identity_context.  It remains subject to the same
+    # Entra registered-device lookup as an explicit target identifier.
+    for key in ("aad_object_id", "upn", "primary_email"):
+        value = context_data.get(key)
+        if isinstance(value, str) and value.strip():
+            return value.strip()
     return ""
 
 
@@ -446,40 +494,46 @@ def _precondition_checker_tool(selected_action_json: str, context_vars: List[str
                 blocking_reasons.append("Microsoft Teams endpoint actions require ENDPOINT_MODE=winrm.")
 
             target_host = _context_target_host(context_data)
+            allowed_hosts = _extract_teams_allowed_hosts(context_data)
+            lookup_status = "not_attempted"
             if not allowed_hosts and _extract_identity_identifier(context_data):
                 looked_up_hosts, lookup_status = _lookup_allowed_hosts_from_entra(context_data)
-                if looked_up_hosts:
-                    allowed_hosts = looked_up_hosts
-                elif lookup_status in {"lookup_failed", "lookup_error"}:
+                allowed_hosts = looked_up_hosts
+                if lookup_status in {"lookup_failed", "lookup_error"}:
                     blocking_reasons.append("Could not fetch registered devices from Entra for this Teams action.")
 
-            configured_host = (
-                os.environ.get("ENDPOINT_WINRM_HOST") or os.environ.get("WINRM_HOST") or ""
-            ).strip().lower()
-            if not target_host and len(allowed_hosts) == 1:
-                context_set.add("target_host")
-            elif not target_host and configured_host:
-                target_host = configured_host
-                context_set.add("target_host")
-            if target_host:
-                context_set.add("target_host")
-                if allowed_hosts and not _host_is_allowed(target_host, allowed_hosts):
-                    blocking_reasons.append(
-                        "The selected target_host is not present in the caller's registered allowed_hosts."
-                    )
-            elif len(allowed_hosts) > 1 and not (
-                configured_host
-            ):
+            target_authorized = False
+            if target_host and allowed_hosts and _host_is_allowed(target_host, allowed_hosts):
+                target_authorized = True
+            elif target_host and allowed_hosts:
                 blocking_reasons.append(
-                    "Multiple allowed hosts are available. Select one registered device from allowed_hosts before Teams execution."
+                    "The selected target_host is not present in the caller's registered allowed_hosts."
+                )
+            elif target_host:
+                blocking_reasons.append(
+                    "The selected Teams target_host cannot be authorized without registered allowed_hosts evidence."
+                )
+            elif len(allowed_hosts) == 1:
+                target_authorized = True
+            elif len(allowed_hosts) > 1:
+                blocking_reasons.append(
+                    "Multiple registered hosts are available. Select one device from allowed_hosts before Teams execution."
+                )
+            elif lookup_status == "ok":
+                blocking_reasons.append(
+                    "No registered Entra device is available for this Teams action."
+                )
+            else:
+                blocking_reasons.append(
+                    "Teams endpoint actions require registered allowed_hosts or a successful Entra registered-device lookup."
                 )
 
-            if "target_host" not in context_set and not (
-                os.environ.get("ENDPOINT_WINRM_HOST") or os.environ.get("WINRM_HOST")
-            ):
-                blocking_reasons.append(
-                    "Teams endpoint action requires target_host from registered device context."
-                )
+            if target_authorized:
+                context_set.add("target_host")
+            else:
+                # Generic endpoint compatibility permits configured WinRM hosts,
+                # but Teams requires registered-device authorization evidence.
+                context_set.discard("target_host")
 
             missing_env = [
                 label
@@ -535,7 +589,8 @@ def _precondition_checker_tool(selected_action_json: str, context_vars: List[str
                 write_enabled = os.environ.get("ENDPOINT_ENABLE_WRITE_ACTIONS", "true").lower() == "true"
                 if not write_enabled:
                     blocking_reasons.append(
-                        "Teams write actions are blocked because ENDPOINT_ENABLE_WRITE_ACTIONS is false."
+                        "Teams cache clearing is disabled by the deliberate ENDPOINT_ENABLE_WRITE_ACTIONS=false safety setting. "
+                        "It would stop Teams and remove local cache files; this is not a device registration or access failure."
                     )
 
             if action_id == "teams.reinstall_client":
@@ -713,4 +768,18 @@ def _precondition_checker_tool(selected_action_json: str, context_vars: List[str
         )
 
 
-precondition_checker_tool = FunctionTool(func=_precondition_checker_tool)
+def precondition_checker_tool(
+    tool_context: ToolContext,
+    selected_action_json: str,
+    context_vars: dict,
+    issue_type: str = "",
+) -> str:
+    """Check preconditions against the authenticated session's device state."""
+    return _precondition_checker_tool(
+        selected_action_json,
+        _merge_session_endpoint_context(context_vars, tool_context),
+        issue_type,
+    )
+
+
+precondition_checker_tool = FunctionTool(func=precondition_checker_tool)

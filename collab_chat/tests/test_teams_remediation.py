@@ -128,12 +128,13 @@ def test_teams_precondition_blocks_missing_target_host(monkeypatch):
     assert "target_host" in result["missing_inputs"]
 
 
-def test_teams_precondition_allows_registered_target(monkeypatch):
+@pytest.mark.parametrize("target_host", ["windows-01", "windows-02"])
+def test_teams_precondition_allows_registered_target(monkeypatch, target_host):
     _configure_teams_mini_agent(monkeypatch)
     result = json.loads(
         _precondition_checker_tool(
             _action_json("teams.collect_client_diagnostics"),
-            {"target_host": "windows-01", "allowed_hosts": ["windows-01", "windows-02"]},
+            {"target_host": target_host, "allowed_hosts": ["windows-01", "windows-02"]},
             "teams_freezing",
         )
     )
@@ -152,6 +153,145 @@ def test_teams_precondition_blocks_unregistered_target(monkeypatch):
     )
     assert result["precondition_status"] == "not_ready"
     assert any("registered allowed_hosts" in reason for reason in result["blocking_reasons"])
+
+
+def test_teams_precondition_blocks_explicit_target_without_allowed_hosts(monkeypatch):
+    _configure_teams_mini_agent(monkeypatch)
+    result = json.loads(
+        _precondition_checker_tool(
+            _action_json("teams.collect_client_diagnostics"),
+            {"target_host": "windows-01", "allowed_hosts": []},
+            "teams_freezing",
+        )
+    )
+    assert result["precondition_status"] == "not_ready"
+    assert any("without registered allowed_hosts" in reason for reason in result["blocking_reasons"])
+
+
+def test_teams_precondition_blocks_configured_host_without_allowed_hosts(monkeypatch):
+    _configure_teams_mini_agent(monkeypatch)
+    monkeypatch.setenv("ENDPOINT_WINRM_HOST", "windows-01")
+    result = json.loads(
+        _precondition_checker_tool(
+            _action_json("teams.collect_client_diagnostics"),
+            {"allowed_hosts": []},
+            "teams_freezing",
+        )
+    )
+    assert result["precondition_status"] == "not_ready"
+    assert any("registered allowed_hosts" in reason for reason in result["blocking_reasons"])
+
+
+def test_teams_precondition_rejects_endpoint_config_fallback_provenance(monkeypatch):
+    _configure_teams_mini_agent(monkeypatch)
+    monkeypatch.setenv("ENDPOINT_WINRM_HOST", "windows-01")
+    result = json.loads(
+        _precondition_checker_tool(
+            _action_json("teams.collect_client_diagnostics"),
+            {
+                "target_host": "windows-01",
+                "allowed_hosts": ["windows-01"],
+                "allowed_hosts_source": "endpoint_config_fallback",
+            },
+            "teams_freezing",
+        )
+    )
+    assert result["precondition_status"] == "not_ready"
+
+
+def test_teams_exactly_one_entra_device_resolves_in_both_layers(monkeypatch):
+    import collab_chat.integrations.entra_adapter as entra_module
+    import collab_chat.integrations.windows_endpoint_adapter as endpoint_module
+
+    _configure_teams_mini_agent(monkeypatch)
+    identifiers = []
+
+    def _registered_devices(identifier):
+        identifiers.append(identifier)
+        return {
+            "success": True,
+            "data": {"allowed_hosts": ["windows-01"]},
+            "error": None,
+        }
+
+    monkeypatch.setattr(entra_module.entra_adapter, "get_registered_devices", _registered_devices)
+
+    # This matches the context shape produced by an authenticated chat session.
+    context = {"primary_email": "demo@example.com", "target_host": ""}
+    precondition = json.loads(
+        _precondition_checker_tool(
+            _action_json("teams.collect_client_diagnostics"),
+            context,
+            "teams_freezing",
+        )
+    )
+    assert precondition["precondition_status"] == "ready"
+
+    called = {"host": None}
+
+    def _fake_diagnostics(target_host):
+        called["host"] = target_host
+        return {
+            "ok": True,
+            "action": "teams.collect_client_diagnostics",
+            "summary": "Teams diagnostics collected.",
+            "details": {"action_success": True},
+            "target_host": target_host,
+            "mode": "winrm",
+        }
+
+    monkeypatch.setattr(endpoint_module.windows_endpoint_adapter, "collect_teams_diagnostics", _fake_diagnostics)
+    execution = json.loads(
+        _action_execution_tool(
+            _action_json("teams.collect_client_diagnostics"),
+            context,
+        )
+    )
+    assert execution["status"] == "success"
+    assert called["host"] == "windows-01"
+    assert identifiers == ["demo@example.com", "demo@example.com"]
+
+
+def test_teams_multiple_entra_devices_require_selection_in_both_layers(monkeypatch):
+    import collab_chat.integrations.entra_adapter as entra_module
+    import collab_chat.integrations.windows_endpoint_adapter as endpoint_module
+
+    _configure_teams_mini_agent(monkeypatch)
+    monkeypatch.setattr(
+        entra_module.entra_adapter,
+        "get_registered_devices",
+        lambda identifier: {
+            "success": True,
+            "data": {"allowed_hosts": ["windows-01", "windows-02"]},
+            "error": None,
+        },
+    )
+    context = {"target_upn": "demo@example.com"}
+    precondition = json.loads(
+        _precondition_checker_tool(
+            _action_json("teams.collect_client_diagnostics"),
+            context,
+            "teams_freezing",
+        )
+    )
+    assert precondition["precondition_status"] == "not_ready"
+    assert any("Multiple registered hosts" in reason for reason in precondition["blocking_reasons"])
+
+    called = {"value": False}
+
+    def _unexpected_call(target_host):
+        called["value"] = True
+        return {"ok": True}
+
+    monkeypatch.setattr(endpoint_module.windows_endpoint_adapter, "collect_teams_diagnostics", _unexpected_call)
+    execution = json.loads(
+        _action_execution_tool(
+            _action_json("teams.collect_client_diagnostics"),
+            context,
+        )
+    )
+    assert execution["status"] == "failure"
+    assert called["value"] is False
 
 
 def test_teams_precondition_blocks_cache_write_when_disabled(monkeypatch):
@@ -203,15 +343,15 @@ def test_teams_reinstall_precondition_ready_with_separate_approval_metadata(monk
 
 
 @pytest.mark.parametrize(
-    ("action_id", "method_name"),
+    ("action_id", "method_name", "expected_transport"),
     [
-        ("teams.collect_client_diagnostics", "collect_teams_diagnostics"),
-        ("teams.clear_cache", "clear_teams_cache"),
-        ("teams.reinstall_client", "reinstall_teams_client"),
-        ("teams.verify_client_health", "verify_teams_client_health"),
+        ("teams.collect_client_diagnostics", "collect_teams_diagnostics", "mini_agent_file_queue"),
+        ("teams.clear_cache", "clear_teams_cache", "mini_agent_file_queue"),
+        ("teams.reinstall_client", "reinstall_teams_client", "direct_admin_winrm"),
+        ("teams.verify_client_health", "verify_teams_client_health", "mini_agent_file_queue"),
     ],
 )
-def test_action_execution_dispatches_teams_actions(monkeypatch, action_id, method_name):
+def test_action_execution_dispatches_teams_actions(monkeypatch, action_id, method_name, expected_transport):
     import collab_chat.integrations.windows_endpoint_adapter as endpoint_module
 
     called = {"host": None}
@@ -240,6 +380,7 @@ def test_action_execution_dispatches_teams_actions(monkeypatch, action_id, metho
     assert result["action_id"] == action_id
     assert result["integration_target"] == "windows_endpoint_adapter"
     assert result["execution_type"] == "winrm_ps"
+    assert result["execution_transport"] == expected_transport
     assert called["host"] == "windows-01"
 
 
@@ -295,6 +436,78 @@ def test_action_execution_rejects_unregistered_teams_target(monkeypatch):
         result["details"]["details"]["details"]["error_code"]
         == "teams_target_host_not_resolved"
     )
+
+
+@pytest.mark.parametrize(
+    "context",
+    [
+        {"target_host": "windows-01", "allowed_hosts": []},
+        {"allowed_hosts": []},
+        {
+            "target_host": "windows-01",
+            "allowed_hosts": ["windows-01"],
+            "allowed_hosts_source": "endpoint_config_fallback",
+        },
+    ],
+)
+def test_action_execution_rejects_teams_target_without_registered_evidence(monkeypatch, context):
+    import collab_chat.integrations.windows_endpoint_adapter as endpoint_module
+
+    _configure_teams_mini_agent(monkeypatch)
+    monkeypatch.setenv("ENDPOINT_WINRM_HOST", "windows-01")
+    called = {"value": False}
+
+    def _unexpected_call(target_host):
+        called["value"] = True
+        return {"ok": True}
+
+    monkeypatch.setattr(endpoint_module.windows_endpoint_adapter, "collect_teams_diagnostics", _unexpected_call)
+    result = json.loads(
+        _action_execution_tool(
+            _action_json("teams.collect_client_diagnostics"),
+            context,
+        )
+    )
+    assert result["status"] == "failure"
+    assert called["value"] is False
+
+
+def test_onedrive_configured_demo_host_behavior_is_unchanged(monkeypatch):
+    import collab_chat.integrations.windows_endpoint_adapter as endpoint_module
+
+    _configure_teams_mini_agent(monkeypatch)
+    monkeypatch.setenv("ENDPOINT_WINRM_HOST", "demo-win-host")
+    precondition = json.loads(
+        _precondition_checker_tool(
+            _action_json("onedrive.collect_local_sync_diagnostics"),
+            {},
+            "files_not_syncing",
+        )
+    )
+    assert precondition["precondition_status"] == "ready"
+
+    called = {"host": None}
+
+    def _fake_run(adapter_action, mini_action, target_host, params=None, mutating=False):
+        called["host"] = target_host
+        return {
+            "ok": True,
+            "action": adapter_action,
+            "summary": "OneDrive diagnostics collected.",
+            "details": {"action_success": True},
+            "target_host": target_host,
+            "mode": "winrm",
+        }
+
+    monkeypatch.setattr(endpoint_module.windows_endpoint_adapter, "_run_via_mini_agent", _fake_run)
+    execution = json.loads(
+        _action_execution_tool(
+            _action_json("onedrive.collect_local_sync_diagnostics"),
+            {},
+        )
+    )
+    assert execution["status"] == "success"
+    assert called["host"] == "demo-win-host"
 
 
 def test_verification_teams_diagnostics_is_diagnosed():

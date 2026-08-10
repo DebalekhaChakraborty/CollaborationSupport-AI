@@ -22,11 +22,13 @@ def _cmd(action: str, params=None) -> MiniAgentCommand:
 
 
 def test_teams_handlers_are_explicitly_allowlisted():
-    assert {
+    expected = {
         "collect_teams_diagnostics",
         "clear_teams_cache",
         "verify_teams_local_health",
-    }.issubset(HANDLERS)
+    }
+    assert {name for name in HANDLERS if "teams" in name} == expected
+    assert "reinstall_teams_client" not in HANDLERS
     unknown = dispatch_command(_cmd("run_arbitrary_powershell"))
     assert unknown["ok"] is False
     assert unknown["details"]["error"] == "action_not_allowed"
@@ -70,7 +72,11 @@ def test_collect_teams_diagnostics_returns_structured_metrics(monkeypatch):
     assert result["final_verdict"] == "diagnosed"
     assert result["details"]["new_teams_package_version"] == "25123.100.1.2"
     assert "Get-AppxPackage -Name MSTeams" in captured["script"]
+    assert "Get-Process -Name 'ms-teams','msteams','teams'" in captured["script"]
+    assert TEAMS_CACHE_RELATIVE_PATH in captured["script"]
+    assert "Get-ChildItem -LiteralPath $cachePath" in captured["script"]
     assert "Get-Content" not in captured["script"]
+    assert "FullName" not in captured["script"]
 
 
 def test_clear_teams_cache_is_path_and_process_bounded(monkeypatch):
@@ -113,6 +119,7 @@ def test_clear_teams_cache_is_path_and_process_bounded(monkeypatch):
     assert "LocalCache\\Microsoft\\MSTeams" in script
     assert "Get-ChildItem -LiteralPath $cachePath" in script
     assert "Remove-Item -LiteralPath $packageRoot" not in script
+    assert "Get-ChildItem -LiteralPath $cachePath -Force -ErrorAction Stop | Remove-Item" in script
     assert "'ms-teams','msteams','teams'" in script
     assert "notepad" not in script.lower()
     assert r"C:\Windows" not in script

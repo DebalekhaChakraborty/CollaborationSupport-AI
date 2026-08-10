@@ -68,6 +68,7 @@ try:
         else:
             print(f"[server] {default_filename} not found: {overlay_path}")
 
+    _load_env_overlay("TEAMS_ENV_FILE", ".env.teams")
     _load_env_overlay("ONEDRIVE_ENV_FILE", ".env.onedrive")
     _load_env_overlay("ENTRA_ENV_FILE", ".env.entra")
     _load_env_overlay("SHAREPOINT_ENV_FILE", ".env.sharepoint")

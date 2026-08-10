@@ -2,7 +2,7 @@ import json
 import logging
 import os
 from typing import Any, Dict
-from google.adk.tools import FunctionTool
+from google.adk.tools import FunctionTool, ToolContext
 from datetime import datetime
 
 from collab_chat.config import (
@@ -15,6 +15,38 @@ from collab_chat.config import (
 # Simulated/real remediation execution engine.
 # This should be accessed through the wrapper tool to preserve audit structure.
 logger = logging.getLogger(__name__)
+
+
+def _merge_session_endpoint_context(context_vars: Any, tool_context: ToolContext) -> Dict[str, Any]:
+    """Add verified session identity/device data omitted by a model tool call.
+
+    The model may provide only action-specific fields (for example an empty
+    ``target_host``).  The session state is the trusted source for identity
+    and registered-device evidence; it never overwrites explicit action input.
+    """
+    if isinstance(context_vars, str):
+        try:
+            context_vars = json.loads(context_vars)
+        except Exception:
+            context_vars = {}
+    merged = dict(context_vars) if isinstance(context_vars, dict) else {}
+    state = tool_context.state
+    if state is None or not hasattr(state, "get"):
+        return merged
+    for key in (
+        "identity_context",
+        "allowed_hosts",
+        "allowed_hosts_source",
+        "device_prefetch_result",
+    ):
+        if key not in merged and key in state:
+            merged[key] = state[key]
+    identity = state.get("identity_context")
+    if isinstance(identity, dict):
+        for key in ("primary_email", "upn", "aad_object_id"):
+            if key not in merged and identity.get(key):
+                merged[key] = identity[key]
+    return merged
 
 
 def _utcnow_iso() -> str:
@@ -71,11 +103,17 @@ def _set_adapter_failure(result: Dict[str, Any], adapter_result: Dict[str, Any],
     result["raw_response"] = adapter_result
 
 
-def _set_endpoint_result(result: Dict[str, Any], adapter_result: Dict[str, Any]):
+def _set_endpoint_result(
+    result: Dict[str, Any],
+    adapter_result: Dict[str, Any],
+    execution_transport: str | None = None,
+):
     result["details"] = adapter_result
     result["raw_response"] = adapter_result
     result["integration_target"] = "windows_endpoint_adapter"
     result["execution_type"] = "winrm_ps"
+    if execution_transport:
+        result["execution_transport"] = execution_transport
     if adapter_result.get("ok"):
         result["status"] = "success"
     else:
@@ -145,6 +183,20 @@ def _extract_allowed_hosts_from_payload(payload: Dict[str, Any]) -> list[str]:
     return list(dict.fromkeys(normalized))
 
 
+def _extract_teams_allowed_hosts_from_payload(payload: Dict[str, Any]) -> list[str]:
+    """Return registered-device hosts, excluding the legacy endpoint-config fallback."""
+    source = payload.get("allowed_hosts_source")
+    identity = payload.get("identity_context")
+    if not source and isinstance(identity, dict):
+        source = identity.get("allowed_hosts_source")
+    prefetch = payload.get("device_prefetch_result")
+    if not source and isinstance(prefetch, dict):
+        source = prefetch.get("source")
+    if str(source or "").strip().lower() == "endpoint_config_fallback":
+        return []
+    return _extract_allowed_hosts_from_payload(payload)
+
+
 def _extract_identity_identifier_from_payload(payload: Dict[str, Any]) -> str:
     for key in ("target_upn", "target_email", "target_user_id"):
         value = payload.get(key)
@@ -156,6 +208,14 @@ def _extract_identity_identifier_from_payload(payload: Dict[str, Any]) -> str:
             value = identity.get(key)
             if isinstance(value, str) and value.strip():
                 return value.strip()
+    # The chat session currently supplies the signed-in account as a flat
+    # primary_email.  Treat it as the target only when no explicit target was
+    # provided; the resolved host is still constrained to Entra-registered
+    # devices below.
+    for key in ("aad_object_id", "upn", "primary_email"):
+        value = payload.get(key)
+        if isinstance(value, str) and value.strip():
+            return value.strip()
     return ""
 
 
@@ -322,7 +382,7 @@ def _resolve_teams_target_host(payload: Dict[str, Any]) -> str | None:
         if isinstance(explicit, str) and explicit.strip()
         else ""
     )
-    allowed_hosts = _extract_allowed_hosts_from_payload(payload)
+    allowed_hosts = _extract_teams_allowed_hosts_from_payload(payload)
 
     def _matches_allowed(candidate: str) -> bool:
         candidate = (candidate or "").strip().lower().rstrip(".")
@@ -333,14 +393,10 @@ def _resolve_teams_target_host(payload: Dict[str, Any]) -> str | None:
                 return True
         return False
 
-    if explicit_host:
-        if allowed_hosts and not _matches_allowed(explicit_host):
-            return None
-        return explicit_host
-    if len(allowed_hosts) == 1:
-        return allowed_hosts[0]
-
-    identifier = _extract_identity_identifier_from_payload(payload)
+    if not allowed_hosts:
+        identifier = _extract_identity_identifier_from_payload(payload)
+    else:
+        identifier = ""
     if identifier:
         try:
             from collab_chat.integrations.entra_adapter import entra_adapter
@@ -349,15 +405,14 @@ def _resolve_teams_target_host(payload: Dict[str, Any]) -> str | None:
             if device_res.get("success"):
                 hosts = ((device_res.get("data") or {}).get("allowed_hosts")) or []
                 normalized = [str(host).strip().lower() for host in hosts if str(host).strip()]
-                normalized = list(dict.fromkeys(normalized))
-                if len(normalized) == 1:
-                    return normalized[0]
+                allowed_hosts = list(dict.fromkeys(normalized))
         except Exception:
             return None
 
-    configured_host = (os.environ.get("ENDPOINT_WINRM_HOST") or os.environ.get("WINRM_HOST") or "").strip().lower()
-    if configured_host and (not allowed_hosts or _matches_allowed(configured_host)):
-        return configured_host
+    if explicit_host:
+        return explicit_host if _matches_allowed(explicit_host) else None
+    if len(allowed_hosts) == 1:
+        return allowed_hosts[0]
     return None
 
 
@@ -449,7 +504,11 @@ def _simulate_execution(action_id: str, payload: dict) -> dict:
             if target_host
             else _teams_target_error(action_id)
         )
-        _set_endpoint_result(result, endpoint_result)
+        _set_endpoint_result(
+            result,
+            endpoint_result,
+            execution_transport="mini_agent_file_queue",
+        )
 
     elif action_id == "teams.clear_cache":
         from collab_chat.integrations.windows_endpoint_adapter import windows_endpoint_adapter
@@ -460,7 +519,11 @@ def _simulate_execution(action_id: str, payload: dict) -> dict:
             if target_host
             else _teams_target_error(action_id)
         )
-        _set_endpoint_result(result, endpoint_result)
+        _set_endpoint_result(
+            result,
+            endpoint_result,
+            execution_transport="mini_agent_file_queue",
+        )
 
     elif action_id == "teams.reinstall_client":
         from collab_chat.integrations.windows_endpoint_adapter import windows_endpoint_adapter
@@ -471,7 +534,11 @@ def _simulate_execution(action_id: str, payload: dict) -> dict:
             if target_host
             else _teams_target_error(action_id)
         )
-        _set_endpoint_result(result, endpoint_result)
+        _set_endpoint_result(
+            result,
+            endpoint_result,
+            execution_transport="direct_admin_winrm",
+        )
 
     elif action_id == "teams.verify_client_health":
         from collab_chat.integrations.windows_endpoint_adapter import windows_endpoint_adapter
@@ -482,7 +549,11 @@ def _simulate_execution(action_id: str, payload: dict) -> dict:
             if target_host
             else _teams_target_error(action_id)
         )
-        _set_endpoint_result(result, endpoint_result)
+        _set_endpoint_result(
+            result,
+            endpoint_result,
+            execution_transport="mini_agent_file_queue",
+        )
 
     elif action_id == "onedrive.collect_local_sync_diagnostics":
         from collab_chat.integrations.windows_endpoint_adapter import windows_endpoint_adapter
@@ -2080,6 +2151,7 @@ def _action_execution_tool(selected_action_json: str, context_vars: dict) -> str
         end_time = _utcnow_iso()
         integration_target = exec_result.get("integration_target") or action.get("integration_target", "unknown_target")
         execution_type = exec_result.get("execution_type") or action.get("execution_type", "simulated")
+        execution_transport = exec_result.get("execution_transport")
 
         response = {
             "action_id": action_id,
@@ -2096,6 +2168,7 @@ def _action_execution_tool(selected_action_json: str, context_vars: dict) -> str
             "simulated": str(exec_status).startswith("simulated_"),
             "integration_target": integration_target,
             "execution_type": execution_type,
+            "execution_transport": execution_transport,
             "execution_classification": _execution_classification(execution_type, integration_target),
             "future_automation_requirements": action.get("future_automation_requirements"),
             "notes_for_future_real_integration": action.get("notes_for_future_real_integration"),
@@ -2176,6 +2249,7 @@ def _action_execution_tool(selected_action_json: str, context_vars: dict) -> str
                 "simulated": True,
                 "integration_target": "unknown",
                 "execution_type": "unknown",
+                "execution_transport": None,
                 "execution_classification": "other",
                 "future_automation_requirements": None,
                 "notes_for_future_real_integration": None,
@@ -2195,4 +2269,16 @@ def _action_execution_tool(selected_action_json: str, context_vars: dict) -> str
         )
 
 
-action_execution_tool = FunctionTool(func=_action_execution_tool)
+def action_execution_tool(
+    tool_context: ToolContext,
+    selected_action_json: str,
+    context_vars: dict,
+) -> str:
+    """Run an action with the authenticated session's verified endpoint context."""
+    return _action_execution_tool(
+        selected_action_json,
+        _merge_session_endpoint_context(context_vars, tool_context),
+    )
+
+
+action_execution_tool = FunctionTool(func=action_execution_tool)

@@ -163,3 +163,31 @@ def test_aad_get_my_devices_uses_endpoint_host_fallback_on_graph_404(monkeypatch
     assert result["source"] == "endpoint_config_fallback"
     assert result["allowed_hosts"] == ["dev-windows-instance"]
     assert ctx.state["allowed_hosts"] == ["dev-windows-instance"]
+    assert ctx.state["allowed_hosts_source"] == "endpoint_config_fallback"
+
+
+def test_aad_get_my_devices_marks_configured_host_fallback_when_graph_has_no_devices(monkeypatch):
+    import collab_chat.integrations.entra_adapter as entra_module
+
+    ctx = _DummyToolContext(
+        {"identity_context": {"upn": "user@example.com"}}
+    )
+    monkeypatch.setenv("ENDPOINT_WINRM_HOST", "demo-win-host")
+    monkeypatch.setattr(
+        entra_module.entra_adapter,
+        "get_registered_devices",
+        lambda user_id_or_upn: {
+            "success": True,
+            "http_status": 200,
+            "integration": "entra_id",
+            "data": {"devices": [], "allowed_hosts": [], "device_count": 0},
+            "error": None,
+        },
+    )
+
+    result = aad_get_my_devices(ctx)
+
+    assert result["ok"] is True
+    assert result["allowed_hosts"] == ["demo-win-host"]
+    assert result["source"] == "endpoint_config_fallback"
+    assert ctx.state["allowed_hosts_source"] == "endpoint_config_fallback"

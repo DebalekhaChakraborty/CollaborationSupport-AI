@@ -60,3 +60,27 @@ def test_ensure_persona_skips_second_device_prefetch(monkeypatch):
     assert calls["identity"] == 1
     assert calls["devices"] == 0
     assert ctx.state["device_prefetch_result"]["allowed_hosts"] == ["windows-01"]
+
+
+def test_ensure_persona_preserves_an_initially_empty_session_state(monkeypatch):
+    def _fake_identity_prefetch(state: Dict[str, Any]) -> Dict[str, Any]:
+        state["identity_context"] = {"primary_email": "user@example.com"}
+        return {"ok": True}
+
+    def _fake_device_prefetch(state: Dict[str, Any]) -> Dict[str, Any]:
+        state["allowed_hosts"] = ["windows-01"]
+        return {"ok": True, "allowed_hosts": ["windows-01"]}
+
+    monkeypatch.setattr(agent_module, "ensure_identity_context_in_state", _fake_identity_prefetch)
+    monkeypatch.setattr(agent_module, "hydrate_allowed_hosts_from_state", _fake_device_prefetch)
+
+    ctx = _DummyCallbackContext({})
+    agent_module.ensure_persona(ctx)
+
+    assert ctx.state["identity_context"]["primary_email"] == "user@example.com"
+    assert ctx.state["allowed_hosts"] == ["windows-01"]
+
+
+def test_agent_exposes_the_tool_names_used_by_its_instruction():
+    tool_names = {tool.name for tool in agent_module.collab_chat.tools}
+    assert {"precondition_checker_tool", "action_execution_tool"}.issubset(tool_names)
