@@ -62,6 +62,7 @@ def _sop_retriever(product: str, issue_type: str = "") -> str:
             "slack": ["slack", "slackworkspace"],
             "sfs": ["sfs", "nas", "sharedrive", "sharedfolder", "fileshare"],
             "webex": ["webex", "webexmeetings", "webexmeeting"],
+            "teams": ["teams", "msteams", "microsoftteams"],
         }
 
         # Exact normalized product match
@@ -117,6 +118,8 @@ def _sop_retriever(product: str, issue_type: str = "") -> str:
     # Return product SOP even when issue_type is unknown so planner still has usable guidance.
     return json.dumps({
         "product": data.get("product"),
+        "use_case_id": data.get("use_case_id"),
+        "kb_id": data.get("kb_id"),
         "supported_flow_groups": data.get("supported_flow_groups", []),
         "issue_types": issue_types,
         "trigger_phrases": data.get("trigger_phrases", []),

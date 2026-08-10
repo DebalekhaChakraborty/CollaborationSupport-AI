@@ -91,7 +91,7 @@ def test_reasoning_composer_filters_actions_by_sop_product():
 
 def test_first_missing_input_question_for_target_host():
     q = _first_missing_input_question(["target_host"], ["Is the OneDrive client running?"])
-    assert q == "Which endpoint host should I run the OneDrive diagnostics on?"
+    assert q == "Which registered Windows endpoint should I run diagnostics on?"
 
 
 def test_first_missing_input_question_for_target_user_id():

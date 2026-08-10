@@ -2,6 +2,7 @@ import json
 import os
 from google.adk.tools import FunctionTool
 from typing import List
+from urllib.parse import urlparse
 
 from collab_chat.config import (
     ENDPOINT_AGENT_POLL_INTERVAL_SEC,
@@ -151,6 +152,38 @@ def _lookup_allowed_hosts_from_entra(context_data: dict) -> tuple[list[str], str
             if value:
                 normalized.append(value)
     return list(dict.fromkeys(normalized)), "ok"
+
+
+def _context_target_host(context_data: dict) -> str:
+    for key in ("target_host", "instance_name", "hostname", "device_name", "host"):
+        value = context_data.get(key)
+        if isinstance(value, str) and value.strip():
+            return value.strip().lower().split(":", 1)[0].rstrip(".")
+    return ""
+
+
+def _host_is_allowed(target_host: str, allowed_hosts: List[str]) -> bool:
+    target = (target_host or "").strip().lower().rstrip(".")
+    if not target:
+        return False
+    target_forms = {target, target.split(".", 1)[0]}
+    for host in allowed_hosts:
+        normalized = (host or "").strip().lower().rstrip(".")
+        if normalized and target_forms.intersection({normalized, normalized.split(".", 1)[0]}):
+            return True
+    return False
+
+
+def _context_truthy(context_data: dict, *keys: str) -> bool:
+    for key in keys:
+        value = context_data.get(key)
+        if isinstance(value, bool) and value:
+            return True
+        if isinstance(value, str) and value.strip().lower() in {"true", "1", "yes", "y", "confirmed", "persisting"}:
+            return True
+        if isinstance(value, (int, float)) and bool(value):
+            return True
+    return False
 
 
 def _precondition_checker_tool(selected_action_json: str, context_vars: List[str], issue_type: str = "") -> str:
@@ -399,6 +432,152 @@ def _precondition_checker_tool(selected_action_json: str, context_vars: List[str
                 blocking_reasons.append(
                     "Slack-Webex diagnosis requires at least one of target_email, slack_user_email, workspace_name, or channel_name."
                 )
+
+        if action_id.startswith("teams."):
+            user_session_actions = {
+                "teams.collect_client_diagnostics",
+                "teams.clear_cache",
+                "teams.verify_client_health",
+            }
+            mutating_actions = {"teams.clear_cache", "teams.reinstall_client"}
+
+            endpoint_mode = os.environ.get("ENDPOINT_MODE", "winrm").lower()
+            if endpoint_mode != "winrm":
+                blocking_reasons.append("Microsoft Teams endpoint actions require ENDPOINT_MODE=winrm.")
+
+            target_host = _context_target_host(context_data)
+            if not allowed_hosts and _extract_identity_identifier(context_data):
+                looked_up_hosts, lookup_status = _lookup_allowed_hosts_from_entra(context_data)
+                if looked_up_hosts:
+                    allowed_hosts = looked_up_hosts
+                elif lookup_status in {"lookup_failed", "lookup_error"}:
+                    blocking_reasons.append("Could not fetch registered devices from Entra for this Teams action.")
+
+            configured_host = (
+                os.environ.get("ENDPOINT_WINRM_HOST") or os.environ.get("WINRM_HOST") or ""
+            ).strip().lower()
+            if not target_host and len(allowed_hosts) == 1:
+                context_set.add("target_host")
+            elif not target_host and configured_host:
+                target_host = configured_host
+                context_set.add("target_host")
+            if target_host:
+                context_set.add("target_host")
+                if allowed_hosts and not _host_is_allowed(target_host, allowed_hosts):
+                    blocking_reasons.append(
+                        "The selected target_host is not present in the caller's registered allowed_hosts."
+                    )
+            elif len(allowed_hosts) > 1 and not (
+                configured_host
+            ):
+                blocking_reasons.append(
+                    "Multiple allowed hosts are available. Select one registered device from allowed_hosts before Teams execution."
+                )
+
+            if "target_host" not in context_set and not (
+                os.environ.get("ENDPOINT_WINRM_HOST") or os.environ.get("WINRM_HOST")
+            ):
+                blocking_reasons.append(
+                    "Teams endpoint action requires target_host from registered device context."
+                )
+
+            missing_env = [
+                label
+                for label, present in (
+                    (
+                        "ENDPOINT_WINRM_USERNAME|WINRM_USERNAME",
+                        bool(os.environ.get("ENDPOINT_WINRM_USERNAME") or os.environ.get("WINRM_USERNAME")),
+                    ),
+                    (
+                        "ENDPOINT_WINRM_PASSWORD|WINRM_PASSWORD",
+                        bool(os.environ.get("ENDPOINT_WINRM_PASSWORD") or os.environ.get("WINRM_PASSWORD")),
+                    ),
+                )
+                if not present
+            ]
+            if missing_env:
+                blocking_reasons.append("Endpoint WinRM configuration missing: " + ", ".join(missing_env))
+
+            if action_id in user_session_actions:
+                endpoint_execution_mode = os.environ.get(
+                    "ENDPOINT_EXECUTION_MODE",
+                    ENDPOINT_EXECUTION_MODE,
+                ).lower()
+                if endpoint_execution_mode != "mini_agent_file_queue":
+                    blocking_reasons.append(
+                        "Teams diagnostics, cache cleanup, and health verification require ENDPOINT_EXECUTION_MODE=mini_agent_file_queue."
+                    )
+
+                command_dir = os.environ.get("ENDPOINT_COMMAND_DIR", ENDPOINT_COMMAND_DIR)
+                result_dir = os.environ.get("ENDPOINT_RESULT_DIR", ENDPOINT_RESULT_DIR)
+                if not str(command_dir or "").strip():
+                    blocking_reasons.append("Teams mini-agent execution requires ENDPOINT_COMMAND_DIR.")
+                if not str(result_dir or "").strip():
+                    blocking_reasons.append("Teams mini-agent execution requires ENDPOINT_RESULT_DIR.")
+
+                for name, value in (
+                    (
+                        "ENDPOINT_RESULT_TIMEOUT_SEC",
+                        os.environ.get("ENDPOINT_RESULT_TIMEOUT_SEC", str(ENDPOINT_RESULT_TIMEOUT_SEC)),
+                    ),
+                    (
+                        "ENDPOINT_AGENT_POLL_INTERVAL_SEC",
+                        os.environ.get("ENDPOINT_AGENT_POLL_INTERVAL_SEC", str(ENDPOINT_AGENT_POLL_INTERVAL_SEC)),
+                    ),
+                ):
+                    try:
+                        if int(value) <= 0:
+                            blocking_reasons.append(f"{name} must be > 0.")
+                    except Exception:
+                        blocking_reasons.append(f"{name} must be an integer.")
+
+            if action_id in mutating_actions:
+                write_enabled = os.environ.get("ENDPOINT_ENABLE_WRITE_ACTIONS", "true").lower() == "true"
+                if not write_enabled:
+                    blocking_reasons.append(
+                        "Teams write actions are blocked because ENDPOINT_ENABLE_WRITE_ACTIONS is false."
+                    )
+
+            if action_id == "teams.reinstall_client":
+                if os.environ.get("TEAMS_REINSTALL_ENABLED", "false").lower() != "true":
+                    blocking_reasons.append(
+                        "Teams reinstall is blocked because TEAMS_REINSTALL_ENABLED is false."
+                    )
+                bootstrapper_url = os.environ.get(
+                    "TEAMS_BOOTSTRAPPER_URL",
+                    "https://go.microsoft.com/fwlink/?clcid=0x409&linkid=2243204",
+                )
+                parsed_url = urlparse(bootstrapper_url)
+                allowed_download_hosts = {
+                    "go.microsoft.com",
+                    "aka.ms",
+                    "statics.teams.cdn.office.net",
+                }
+                if parsed_url.scheme.lower() != "https" or (parsed_url.hostname or "").lower() not in allowed_download_hosts:
+                    blocking_reasons.append(
+                        "TEAMS_BOOTSTRAPPER_URL must use HTTPS and an approved Microsoft-owned host."
+                    )
+                actions_attempted = context_data.get("actions_attempted")
+                cache_attempted = _context_truthy(
+                    context_data,
+                    "cache_remediation_attempted",
+                    "teams_cache_remediation_attempted",
+                ) or (
+                    isinstance(actions_attempted, list)
+                    and "teams.clear_cache" in [str(item) for item in actions_attempted]
+                )
+                if not cache_attempted:
+                    blocking_reasons.append(
+                        "Teams reinstall is allowed only after teams.clear_cache has been attempted."
+                    )
+                if not _context_truthy(context_data, "issue_persists", "teams_issue_persists"):
+                    blocking_reasons.append(
+                        "Teams reinstall requires confirmation that the issue persists after cache remediation."
+                    )
+
+            # A single registered device may have satisfied target_host during
+            # Teams-specific validation after the initial required-input pass.
+            missing_inputs = [req for req in required_inputs if req not in context_set]
 
         if action_id.startswith("onedrive."):
             endpoint_actions = {

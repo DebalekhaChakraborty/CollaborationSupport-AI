@@ -1,13 +1,13 @@
 # Endpoint Mini Agent (Windows)
 
 This mini agent runs on the Windows endpoint under the logged-in demo user session.
-It executes only approved OneDrive remediation actions by reading command JSON files and writing result JSON files.
+It executes only approved OneDrive and Microsoft Teams user-session remediation actions by reading command JSON files and writing result JSON files.
 
 ## Purpose
 
 - Preserve backend orchestration in `collab_chat`
-- Execute user-session-sensitive OneDrive actions locally as the desktop user
-- Avoid direct WinRM execution of OneDrive client actions under service accounts
+- Execute user-session-sensitive OneDrive and Microsoft Teams actions locally as the desktop user
+- Avoid direct WinRM execution of desktop-client actions under service accounts
 
 ## Folder Layout
 
@@ -29,8 +29,16 @@ Copy this folder (`endpoint_mini_agent`) into `C:\CollabDemo\agent`.
 - `close_safe_locking_apps`
 - `verify_onedrive_local_health`
 - `processing_changes_auto_fix`
+- `collect_teams_diagnostics`
+- `clear_teams_cache`
+- `verify_teams_local_health`
 
 No arbitrary shell or PowerShell input is accepted.
+
+Microsoft Teams reinstall is intentionally not a mini-agent handler because the
+logged-in agent is not assumed to be elevated. The backend routes the separately
+approved `teams.reinstall_client` action through the existing governed admin
+WinRM adapter.
 
 ## Start Manually
 
@@ -103,4 +111,4 @@ Result file (example):
   - Confirm folder ACLs for command/result/archive/log paths
 - If action fails:
   - Read `details.error` from result JSON
-  - Confirm OneDrive is installed for the signed-in user
+  - Confirm the affected OneDrive or New Teams client is installed for the signed-in user

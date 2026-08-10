@@ -158,6 +158,14 @@ ENDPOINT_LOG_DIR = os.environ.get("ENDPOINT_LOG_DIR", r"C:\CollabDemo\logs")
 ENDPOINT_RESULT_TIMEOUT_SEC = int(os.environ.get("ENDPOINT_RESULT_TIMEOUT_SEC", "60"))
 ENDPOINT_AGENT_POLL_INTERVAL_SEC = int(os.environ.get("ENDPOINT_AGENT_POLL_INTERVAL_SEC", "3"))
 
+# Microsoft Teams endpoint remediation settings. Reinstall remains opt-in and
+# reuses the governed endpoint WinRM credentials above.
+TEAMS_BOOTSTRAPPER_URL = os.environ.get(
+    "TEAMS_BOOTSTRAPPER_URL",
+    "https://go.microsoft.com/fwlink/?clcid=0x409&linkid=2243204",
+)
+TEAMS_REINSTALL_ENABLED = os.environ.get("TEAMS_REINSTALL_ENABLED", "false").lower() == "true"
+
 # Webex integration settings
 WEBEX_BASE_URL = os.environ.get("WEBEX_BASE_URL", "https://webexapis.com/v1")
 WEBEX_ACCESS_TOKEN = os.environ.get("WEBEX_ACCESS_TOKEN", "")
