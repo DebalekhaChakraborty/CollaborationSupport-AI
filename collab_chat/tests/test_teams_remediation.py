@@ -43,7 +43,8 @@ def _configure_teams_mini_agent(monkeypatch, *, write_enabled: bool = True):
 def test_teams_sop_aliases_resolve(alias):
     sop = json.loads(_sop_retriever(alias, "teams_freezing"))
     assert sop["product"] == "Microsoft Teams"
-    assert sop["kb_id"] == "KB0018787"
+    assert sop["use_case_id"] == "teams_performance_v1"
+    assert sop["kb_id"] is None
     assert sop["issue_type_matched"] is True
     assert TEAMS_ACTION_IDS.issubset(set(sop["action_candidates"]))
 

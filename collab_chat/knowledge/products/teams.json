@@ -1,7 +1,6 @@
 {
   "product": "Microsoft Teams",
-  "use_case_id": "teams_performance_kb0018787_v1",
-  "kb_id": "KB0018787",
+  "use_case_id": "teams_performance_v1",
   "supported_flow_groups": [
     "Performance Issues"
   ],

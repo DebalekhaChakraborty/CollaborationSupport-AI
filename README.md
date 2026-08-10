@@ -94,8 +94,8 @@ See [endpoint_mini_agent/README.md](endpoint_mini_agent/README.md) for setup and
 
 ## Microsoft Teams Performance Demo
 
-The existing chat interface supports KB0018787-style Microsoft Teams performance
-requests, including:
+The existing chat interface supports Microsoft Teams performance requests,
+including:
 
 - "My Teams is very slow."
 - "Microsoft Teams keeps freezing."
