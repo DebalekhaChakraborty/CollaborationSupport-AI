@@ -1,0 +1,11 @@
+{
+  "description": "Action counts by product from collab_chat/action_registry/actions",
+  "sample": {
+    "OneDrive": 16,
+    "SFS": 13,
+    "SharePoint": 5,
+    "Slack": 20,
+    "Microsoft Teams": 4,
+    "Webex": 15
+  }
+}
