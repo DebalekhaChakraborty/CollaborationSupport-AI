@@ -8,7 +8,7 @@ source /home/AI_POC/venvs/debalekha/bin/activate
 
 # Set up environment variables for local testing
 export APP_ENV=local
-export PORT=8080
+export PORT=8443
 export LOG_LEVEL=DEBUG
 export SESSION_BACKEND=inmemory
 # Keep startup non-interactive. Enable this explicitly for a live OneDrive demo.

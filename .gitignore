@@ -20,6 +20,7 @@ build/
 *.egg-info/
 .coverage
 htmlcov/
+.adk/
 
 # Local lab transcripts and private demo notes
 docs/archive/

@@ -108,13 +108,13 @@ SFS_ENABLE_WRITE_ACTIONS=false
 Use API helper endpoint:
 
 ```bash
-curl -sS http://localhost:8080/api/sfs/health
+curl -sS http://localhost:8443/api/sfs/health
 ```
 
 Then test mapping/access diagnostics through chat or:
 
 ```bash
-curl -sS -X POST http://localhost:8080/api/sfs/check-access \
+curl -sS -X POST http://localhost:8443/api/sfs/check-access \
   -H "Content-Type: application/json" \
   -d '{"target_user":"<target_user_sam_or_upn>","unc_path":"\\\\dev-windows-instance\\Finance\\Budget","expected_access":"read"}'
 ```

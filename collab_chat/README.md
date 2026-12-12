@@ -241,7 +241,7 @@ cd ..
 bash collab_chat/scripts/run_local.sh
 ```
 
-The local launcher starts on port 8080 with in-memory sessions and skips the
+The local launcher starts on port 8443 with in-memory sessions and skips the
 interactive OneDrive device login. For a live OneDrive demo, opt in explicitly:
 
 ```bash
@@ -251,8 +251,8 @@ ONEDRIVE_AUTO_LOGIN_ON_START=true bash collab_chat/scripts/run_local.sh
 Health checks:
 
 ```bash
-curl http://localhost:8080/health
-curl http://localhost:8080/api/sfs/health
+curl http://localhost:8443/health
+curl http://localhost:8443/api/sfs/health
 ```
 
 ### Tests
